@@ -3,9 +3,11 @@
 Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 
 ## Bloqueantes para aceite da Fase 1 (dependem de hardware)
-- [ ] Validar com o pedal de célula de carga real: detecção, seleção do eixo, valor de 0% a 100% ao pressionar, repouso e curso total.
+- [x] Pedal SIMSONN Plus (célula de carga) detectado pelo DirectInput. Eixo do freio = "Eixo Y" (id 4). Repouso = 0 e curso total = 65.535, validado por leitura. Perfil salvo com calibração padrão.
+- [ ] Validar no app (não só por script): selecionar o SIMSONN, confirmar que o perfil carrega e que a barra vai de 0% a 100%.
+- [ ] Pedal Turnwheel Mclaren 720 também responde em outros eixos; confirmar se não é o freio.
 - [ ] Confirmar se o DirectInput entrega o eixo do pedal com acesso não exclusivo, sem bloquear o jogo (D4).
-- [ ] Confirmar se os eixos aparecem no DirectInput com a configuração atual do fabricante (Logitech G HUB, Fanatec, Moza Pit House).
+- [ ] Reconexão: o SIMSONN só passou a responder depois de desconectar e reconectar o USB. Investigar se isso se repete.
 
 ## Limitações conhecidas (Fase 1)
 - A taxa de amostragem depende do Windows (thread com `WaitOne(1 ms)`); não foi medida.
