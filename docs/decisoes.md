@@ -1,0 +1,26 @@
+# Decisões técnicas — BRAKE TRAINER PRO
+
+| # | Decisão | Motivo |
+|---|---------|--------|
+| D1 | Windows 10/11, C#, .NET 10 (LTS), WPF, MVVM com CommunityToolkit.Mvvm | Pedido do projeto; .NET 10 é LTS. |
+| D2 | Solução em 4 projetos: `Core` (domínio, sem dependência de Windows), `Input.DirectInput` (provedor), `App` (WPF), `Tests` | Separa interface e lógica de dispositivos; permite trocar a API de entrada. |
+| D3 | Entrada via **DirectInput** (Vortice.DirectInput 3.9.0) na Fase 1 | Vortice é mantido. GameInput é API nativa C/C++ sem wrapper .NET maduro (pelo que se sabe). Outras APIs entram como novos `IInputProvider`. |
+| D4 | Acesso não exclusivo e em segundo plano (`NonExclusive | Background`) | Não bloquear o jogo que usa o mesmo pedal. **A confirmar com pedal real.** |
+| D5 | Leitura em thread própria (`PedalReader`), UI consome a última amostra a ~30 Hz | Requisito: a interface nunca bloqueia a captura. |
+| D6 | Tipo de sensor explícito (`PedalKind`: Potenciômetro ou Célula de carga) | Célula de carga mede força, não posição; a calibração de repouso não é zero. |
+| D7 | Calibração = RawMin (0%), RawMax (100%), zonas mortas inicial/final, inversão | Cobre o requisito 7 da Etapa 1 e funciona para os dois tipos de sensor. |
+| D8 | Perfis em JSON por dispositivo, em `%LOCALAPPDATA%\BrakeTrainerPro\profiles.json`, escrita atômica | Configurações sobrevivem a atualizações; arquivo corrompido é preservado, não apagado. |
+| D9 | Modo demo com dispositivo simulado e nome explícito "não é hardware" | Pedido na especificação; nunca se confunde com pedal real. |
+| D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
+
+## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)
+
+- `DInput.DirectInput8Create()` (sem parâmetros) retorna `IDirectInput8`.
+- `SetDataFormat<RawJoystickState>()` (genérico). A classe `DataFormat` é interna.
+- `GetCurrentJoystickState()` retorna `JoystickState` e lança exceção em falha.
+- `Poll()`, `Acquire()` e `SetDataFormat` retornam `SharpGen.Runtime.Result` (`Failure`, `Code`, `CheckError()`).
+- Deslocamentos dos eixos em DIJOYSTATE: X=0, Y=4, Z=8, RX=12, RY=16, RZ=20, Slider1=24, Slider2=28.
+
+## Mapeamento de fabricantes por VID (parcial, a confirmar em hardware)
+
+Logitech 046D, Fanatec 0EB7, Moza 346E, Thrustmaster 044F, PXN 11FF. Outros aparecem como "VID/PID" sem fabricante.

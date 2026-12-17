@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BrakeTrainer.App/BrakeTrainer.App.csproj" />
+    <Project Path="src/BrakeTrainer.Core/BrakeTrainer.Core.csproj" />
+    <Project Path="src/BrakeTrainer.Input.DirectInput/BrakeTrainer.Input.DirectInput.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BrakeTrainer.Tests/BrakeTrainer.Tests.csproj" />
+  </Folder>
+</Solution>

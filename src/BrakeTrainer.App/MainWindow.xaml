@@ -1,0 +1,149 @@
+<Window x:Class="BrakeTrainer.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="BRAKE TRAINER PRO"
+        Width="1100" Height="700" MinWidth="900" MinHeight="600"
+        Background="{StaticResource BgBrush}"
+        Loaded="Window_Loaded" Closed="Window_Closed">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Cabeçalho -->
+        <DockPanel Grid.Row="0" Margin="0,0,0,16">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                <TextBlock Text="BRAKE" FontSize="22" FontWeight="Black" Foreground="{StaticResource AccentBrush}"/>
+                <TextBlock Text=" TRAINER PRO" FontSize="22" FontWeight="Light"/>
+            </StackPanel>
+            <TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"
+                       Foreground="{StaticResource MutedBrush}" Text="{Binding ApiStatus}"/>
+        </DockPanel>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320"/>
+                <ColumnDefinition Width="20"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Coluna esquerda: dispositivos e eixos -->
+            <StackPanel Grid.Column="0">
+                <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="DISPOSITIVO"/>
+                        <TextBlock Text="Nenhum dispositivo encontrado. Conecte o pedal/volante e clique em Atualizar."
+                                   TextWrapping="Wrap" Foreground="{StaticResource AlertBrush}"
+                                   Visibility="{Binding NoDeviceVisibility}" Margin="0,0,0,8"/>
+                        <ListBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
+                                 MaxHeight="150" DisplayMemberPath="Name"/>
+                        <TextBlock Text="{Binding SelectedDeviceIdentifier}" Foreground="{StaticResource MutedBrush}"
+                                   FontSize="11" Margin="0,8,0,8" TextWrapping="Wrap"/>
+                        <WrapPanel>
+                            <Button Content="Atualizar" Command="{Binding RefreshDevicesCommand}"/>
+                            <Button Content="Modo demo" Command="{Binding UseDemoCommand}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Panel}">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="EIXO DO FREIO"/>
+                        <ComboBox ItemsSource="{Binding Axes}" SelectedItem="{Binding SelectedAxis}"
+                                  DisplayMemberPath="Name" Margin="0,0,0,12"/>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="EIXOS (VALORES BRUTOS)"/>
+                        <ItemsControl ItemsSource="{Binding AxisDiagnostics}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Name}" FontSize="12"
+                                                   Foreground="{Binding NameBrush}"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding RawText}" FontFamily="Consolas" FontSize="12"
+                                                   Foreground="{Binding NameBrush}"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <!-- Coluna direita: leitura e calibração -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource Panel}" Grid.Row="0" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="PRESSÃO DO FREIO EM TEMPO REAL"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,24,0" VerticalAlignment="Center">
+                                <TextBlock FontSize="72" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"
+                                           Text="{Binding BrakePercentText}"/>
+                                <TextBlock Text="{Binding BrakeKindText}" Foreground="{StaticResource MutedBrush}"/>
+                            </StackPanel>
+                            <Grid Grid.Column="1" VerticalAlignment="Center" x:Name="BarHost" Height="44">
+                                <Border Background="#0C0E11" BorderBrush="{StaticResource BorderBrush2}" BorderThickness="1" CornerRadius="6"/>
+                                <Border x:Name="BarFill" HorizontalAlignment="Left" CornerRadius="6" Width="0">
+                                    <Border.Background>
+                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                            <GradientStop Color="#1F9D55" Offset="0"/>
+                                            <GradientStop Color="#39FF88" Offset="1"/>
+                                        </LinearGradientBrush>
+                                    </Border.Background>
+                                </Border>
+                            </Grid>
+                        </Grid>
+                        <TextBlock Text="{Binding BrakeRawText}" FontFamily="Consolas" Foreground="{StaticResource MutedBrush}" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource Panel}" Grid.Row="1">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="TIPO DE SENSOR"/>
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="Potenciômetro (posição)" IsChecked="{Binding IsPotentiometer}"/>
+                            <RadioButton Content="Célula de carga (força)" IsChecked="{Binding IsLoadCell}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding KindHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12"/>
+
+                        <TextBlock Style="{StaticResource SectionTitle}" Text="CALIBRAÇÃO"/>
+                        <WrapPanel>
+                            <Button Content="Capturar repouso (0%)" Command="{Binding CaptureRestCommand}"/>
+                            <Button Content="Capturar curso total (100%)" Command="{Binding CaptureFullCommand}"/>
+                            <Button Content="Restaurar padrão" Command="{Binding ResetCalibrationCommand}"/>
+                        </WrapPanel>
+                        <TextBlock Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"
+                                   Text="{Binding CalibrationText}"/>
+                        <CheckBox Content="Inverter eixo" IsChecked="{Binding Inverted}"/>
+                        <TextBlock Text="{Binding DeadzoneLowText}"/>
+                        <Slider Minimum="0" Maximum="30" Value="{Binding DeadzoneLowPercent}" TickFrequency="1"/>
+                        <TextBlock Text="{Binding DeadzoneHighText}"/>
+                        <Slider Minimum="0" Maximum="30" Value="{Binding DeadzoneHighPercent}" TickFrequency="1"/>
+
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button Content="Salvar perfil deste dispositivo" Command="{Binding SaveProfileCommand}"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Rodapé: estado e mensagens -->
+        <Border Grid.Row="2" Style="{StaticResource Panel}" Margin="0,16,0,0" Padding="12,8">
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Foreground="{Binding StatusBrush}"/>
+        </Border>
+    </Grid>
+</Window>

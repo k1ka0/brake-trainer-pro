@@ -1,0 +1,23 @@
+# Roadmap — BRAKE TRAINER PRO
+
+Numeração unificada (substitui as "ETAPAS 1-10" e as "Fases 1-12" dos arquivos de ideia).
+Cada fase só avança com os critérios de aceite cumpridos.
+
+| Fase | Entrega | Estado |
+|------|---------|--------|
+| 1 | Estrutura da solução, tema escuro, detecção de dispositivos, seleção de eixo, valor 0-100% em tempo real, calibração básica, perfil salvo, docs | **Código pronto e testado sem hardware. Aceite com pedal real pendente.** |
+| 2 | Gráfico de frenagem em tempo real (curva ideal x real, zona de tolerância, indicadores) | Próxima |
+| 3 | Primeiro exercício (pressão fixa) e motor de pontuação 0-100 com fórmulas documentadas | Planejada |
+| 4 | Motor de exercícios por arquivo de configuração + os 20 exercícios (5 categorias) | Planejada |
+| 5 | Interface completa (Dashboard, Biblioteca, Treino, Resultados, Histórico, Configurações) | Planejada |
+| 6 | SQLite: histórico, recordes, evolução, exportação CSV, migrações | Planejada |
+| 7 | Áudio e feedback sonoro | Planejada |
+| 8 | Modo carreira, metas, conquistas, desafios | Planejada |
+| 9 | Suíte de testes de hardware e de desempenho com pedais de várias marcas | Planejada |
+| 10 | Instalador Windows x64, ícone, logs de diagnóstico, versionamento, atualização | Planejada |
+| Futuro | Consistência de 10 frenagens, modo memória muscular, modo competição | Fora do escopo do MVP |
+
+## Mudanças em relação às ideias originais
+- Os eixos de tipo de sensor (potenciômetro e célula de carga) entram na Fase 1, não depois, porque o usuário usa célula de carga.
+- A ordem de "detecção" e "calibração" fica na Fase 1, conforme o comando inicial (arquivo 1).
+- Os "diferenciais futuros" ficam fora do MVP.
