@@ -17,4 +17,10 @@
     <ProjectReference Include="..\BrakeTrainer.Input.DirectInput\BrakeTrainer.Input.DirectInput.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Exercises\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

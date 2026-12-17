@@ -122,7 +122,7 @@
                         </Grid.RowDefinitions>
                         <WrapPanel Grid.Row="0" VerticalAlignment="Center">
                             <TextBlock Style="{StaticResource SectionTitle}" Text="CURVA DE FRENAGEM" VerticalAlignment="Center" Margin="0,0,16,8"/>
-                            <ComboBox Width="300" ItemsSource="{Binding CurvePresets}" SelectedItem="{Binding SelectedCurve}"
+                            <ComboBox Width="380" ItemsSource="{Binding TrainingOptions}" SelectedItem="{Binding SelectedOption}"
                                       DisplayMemberPath="Name" Margin="0,0,8,8"/>
                             <Button Content="Iniciar treino" Command="{Binding StartRecordingCommand}"/>
                             <Button Content="Parar" Command="{Binding StopRecordingCommand}"/>
@@ -134,6 +134,9 @@
                         <StackPanel Grid.Row="3" Margin="0,8,0,0">
                             <TextBlock Text="{Binding DeviationText}" FontWeight="SemiBold" Foreground="{Binding DeviationBrush}"/>
                             <TextBlock Text="{Binding TrialText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ScoreText}" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" Margin="0,6,0,0"/>
+                            <TextBlock Text="{Binding IndicatorsText}" Foreground="{StaticResource TextBrush}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding TipsText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
                         </StackPanel>
                     </Grid>
                 </Border>

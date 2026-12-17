@@ -20,6 +20,13 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Pontuação e exercício de pressão fixa (Fase 3, pendente de uso real)
+- [ ] Testar o exercício com o pedal real e conferir se a nota faz sentido para uma pisada boa e uma ruim.
+- [ ] Os limites (erro 10 pp, desvio 4 pp, resposta 1 a 5 s, suavidade 30 pp/s) são de partida. Calibrar com pilotos na Fase 9.
+- [ ] Consistência só entra com 2 ou mais tentativas do mesmo exercício na sessão. A tela mostra "n/d" com uma tentativa.
+- [ ] Pulsar o pedal (variação rápida) é penalizado por suavidade. Confirmar com o uso real se isso é o desejado.
+- [ ] Os demais exercícios (20 no total) ainda não existem. Só o de pressão fixa foi feito.
+
 ## Gráfico de frenagem (Fase 2, pendente de uso real)
 - [ ] Testar o treino com o pedal real: conferir se a curva e a faixa de tolerância acompanham a pisada.
 - [ ] Testar o CSV exportado em Excel pt-BR (separador ';', decimal ',').

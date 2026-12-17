@@ -10,6 +10,8 @@ using BrakeTrainer.Core.Profiles;
 using BrakeTrainer.Core.Recording;
 using BrakeTrainer.Core.Training;
 using BrakeTrainer.App.Controls;
+using BrakeTrainer.Core.Exercises;
+using BrakeTrainer.Core.Scoring;
 using BrakeTrainer.Input.DirectInput;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -49,7 +51,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private GuidedCalibrator? _guided;
 
     // Gravação de treino: a captura roda na thread do leitor; a tela só lê o que já foi gravado.
-    private const double TolerancePp = 3.0;
+    private const double DefaultTolerancePp = 3.0;
+    private double _recTolerance = DefaultTolerancePp;
+    private ExerciseDefinition? _recEx;
+    private readonly Dictionary<string, List<double>> _sessionMeanErrors = new();
     private const int PlotDecimation = 5;
     private BrakeRecording? _recording;
     private ReferenceCurve? _recCurve;
@@ -116,7 +121,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private System.Windows.Visibility _noDeviceVisibility = System.Windows.Visibility.Collapsed;
 
-    [ObservableProperty] private ReferenceCurve? _selectedCurve = ReferenceCurve.Presets()[0];
+    [ObservableProperty] private TrainingOption? _selectedOption;
+
+    [ObservableProperty] private string _scoreText = string.Empty;
+
+    [ObservableProperty] private string _indicatorsText = string.Empty;
+
+    [ObservableProperty] private string _tipsText = string.Empty;
 
     [ObservableProperty] private bool _isRecording;
 
@@ -130,12 +141,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _trialText = "Nenhum treino gravado nesta sessão.";
 
-    public IReadOnlyList<ReferenceCurve> CurvePresets { get; } = ReferenceCurve.Presets();
+    public ObservableCollection<TrainingOption> TrainingOptions { get; } = new();
 
     public void Initialize(IntPtr hwnd)
     {
         _hwnd = hwnd;
         _savedProfiles = _profiles.Load();
+        LoadExercises();
 
         if (_profiles.LoadWarning is { } warning)
         {
@@ -154,6 +166,30 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         RefreshDevices();
+    }
+
+    private void LoadExercises()
+    {
+        TrainingOptions.Clear();
+        try
+        {
+            string dir = Path.Combine(AppContext.BaseDirectory, "Exercises");
+            foreach (ExerciseDefinition ex in ExerciseLoader.LoadDirectory(dir))
+            {
+                TrainingOptions.Add(new TrainingOption($"{ex.Name} ({ex.DurationSeconds:0} s)", ex.ToReferenceCurve(), ex));
+            }
+        }
+        catch (InvalidDataException ex)
+        {
+            SetStatus($"Exercício inválido: {ex.Message}", isError: true);
+        }
+
+        foreach (ReferenceCurve c in ReferenceCurve.Presets())
+        {
+            TrainingOptions.Add(new TrainingOption($"Curva livre: {c.Name} (sem nota)", c, null));
+        }
+
+        SelectedOption = TrainingOptions.FirstOrDefault();
     }
 
     [RelayCommand]
@@ -369,7 +405,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        ReferenceCurve curve = SelectedCurve ?? CurvePresets[0];
+        TrainingOption? option = SelectedOption ?? TrainingOptions.FirstOrDefault();
+        if (option is null)
+        {
+            SetStatus("Nenhum treino disponível.", isError: true);
+            return;
+        }
+
+        ReferenceCurve curve = option.Curve;
+        _recEx = option.Exercise;
+        _recTolerance = _recEx?.TolerancePp ?? DefaultTolerancePp;
+        ScoreText = string.Empty;
+        IndicatorsText = string.Empty;
+        TipsText = string.Empty;
         _recording?.Stop();
         _recording = new BrakeRecording(axisIndex, Stopwatch.GetTimestamp(), Stopwatch.Frequency, curve.Duration);
         _recCurve = curve;
@@ -383,7 +431,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         DeviationText = "Acompanhe a curva.";
         DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
         TrialText = $"Treino em andamento: {curve.Name}.";
-        Chart = new ChartSnapshot(curve.Duration, TolerancePp, _refPts, _userPts, _errorPts);
+        Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts);
         SetStatus($"Treino iniciado: {curve.Name}. Pise seguindo a curva azul.");
     }
 
@@ -463,7 +511,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _userPts.Add(new Point(t, pct));
             changed = true;
 
-            DeviationZone zone = Deviation.Classify(pct, reference, TolerancePp);
+            DeviationZone zone = Deviation.Classify(pct, reference, _recTolerance);
             if (zone != DeviationZone.Inside)
             {
                 _errorPts.Add(new Point(t, pct));
@@ -475,7 +523,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _recIndex += fresh.Count;
         if (changed)
         {
-            Chart = new ChartSnapshot(_recCurve.Duration, TolerancePp, _refPts, _userPts, _errorPts);
+            Chart = new ChartSnapshot(_recCurve.Duration, _recTolerance, _refPts, _userPts, _errorPts);
         }
 
         if (!_recording.IsActive)
@@ -493,7 +541,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             DeviationZone.Above => $"Acima da curva: +{diff:0.0} pp",
             DeviationZone.Below => $"Abaixo da curva: {diff:0.0} pp",
-            _ => $"Dentro da faixa (±{TolerancePp:0} pp)",
+            _ => $"Dentro da faixa (±{_recTolerance:0} pp)",
         };
     }
 
@@ -508,12 +556,41 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CanExport = true;
         AxisCalibration cal = _recCal;
         ReferenceCurve curve = _recCurve;
-        var pairs = _recording.ReadFrom(0).Select(s => (cal.Percent(s.Raw), curve.ValueAt(s.T)));
-        TrialSummary summary = TrialSummaryCalculator.Summarize(pairs, TolerancePp);
+        List<(double T, int Raw)> all = _recording.ReadFrom(0);
+        TrialSummary summary = TrialSummaryCalculator.Summarize(
+            all.Select(s => (cal.Percent(s.Raw), curve.ValueAt(s.T))), _recTolerance);
         TrialText = summary.Samples == 0
             ? "Treino encerrado sem amostras."
-            : $"Erro médio: {summary.MeanAbsoluteError:0.0} pp · Tempo dentro de ±{TolerancePp:0} pp: {summary.PercentInsideTolerance:0}% · {summary.Samples} amostras";
+            : $"Erro médio: {summary.MeanAbsoluteError:0.0} pp · Tempo dentro de ±{_recTolerance:0} pp: {summary.PercentInsideTolerance:0}% · {summary.Samples} amostras";
+
+        if (_recEx is not null)
+        {
+            ShowScore(_recEx, all.Select(s => (s.T, cal.Percent(s.Raw))).ToList());
+        }
+
         SetStatus("Treino concluído. Exporte o CSV se quiser analisar.");
+    }
+
+    private void ShowScore(ExerciseDefinition ex, IReadOnlyList<(double T, double Pct)> samples)
+    {
+        if (!_sessionMeanErrors.TryGetValue(ex.Id, out List<double>? previous))
+        {
+            previous = new List<double>();
+            _sessionMeanErrors[ex.Id] = previous;
+        }
+
+        ScoreResult result = FixedPressureScorer.Score(samples, ex, previous);
+        if (result.Metrics.MeanErrorPp is double meanErr)
+        {
+            previous.Add(meanErr);
+        }
+
+        ScoreText = result.Total is double total
+            ? $"Nota: {total:0}/100"
+            : "Nota: —";
+        IndicatorsText = string.Join(" · ", result.Indicators.Select(i =>
+            $"{i.Label} {(i.Score is double sc ? (sc * 100).ToString("0") : "n/d")}"));
+        TipsText = string.Join(Environment.NewLine, result.Tips);
     }
 
     [RelayCommand]

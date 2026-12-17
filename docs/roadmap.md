@@ -7,7 +7,7 @@ Cada fase só avança com os critérios de aceite cumpridos.
 |------|---------|--------|
 | 1 | Estrutura da solução, tema escuro, detecção de dispositivos, seleção de eixo, valor 0-100% em tempo real, calibração básica, perfil salvo, docs | **Código pronto e testado sem hardware. Aceite com pedal real pendente.** |
 | 2 | Gráfico de frenagem em tempo real (curva ideal x real, zona de tolerância, indicadores, CSV) | **Código pronto e testado (44 testes). Uso com pedal real pendente.** |
-| 3 | Primeiro exercício (pressão fixa) e motor de pontuação 0-100 com fórmulas documentadas | Próxima |
+| 3 | Primeiro exercício (pressão fixa 60%) e motor de pontuação 0-100 com fórmulas em `pontuacao.md` | **Código pronto e testado (57 testes). Uso com pedal real pendente.** |
 | 4 | Motor de exercícios por arquivo de configuração + os 20 exercícios (5 categorias) | Planejada |
 | 5 | Interface completa (Dashboard, Biblioteca, Treino, Resultados, Histórico, Configurações) | Planejada |
 | 6 | SQLite: histórico, recordes, evolução, exportação CSV, migrações | Planejada |
