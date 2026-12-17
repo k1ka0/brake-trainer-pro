@@ -1,0 +1,67 @@
+using BrakeTrainer.Core.Exercises;
+using BrakeTrainer.Core.Scoring;
+
+namespace BrakeTrainer.Core.Training;
+
+/// <summary>Resultado de uma tentativa. Score nulo quando a tentativa foi descartada.</summary>
+public sealed record AttemptResult(int Number, ScoreResult Score);
+
+/// <summary>
+/// Sessão de um exercício com N repetições. Cada tentativa gera um resultado individual.
+/// A consistência usa os erros médios das tentativas já feitas na sessão.
+/// </summary>
+public sealed class ExerciseSession
+{
+    private readonly List<AttemptResult> _attempts = new();
+
+    public ExerciseSession(ExerciseDefinition exercise)
+    {
+        Exercise = exercise;
+    }
+
+    public ExerciseDefinition Exercise { get; }
+
+    public IReadOnlyList<AttemptResult> Attempts => _attempts;
+
+    public int Repetitions => Exercise.Repetitions;
+
+    /// <summary>Número da próxima tentativa (começa em 1).</summary>
+    public int NextAttemptNumber => _attempts.Count + 1;
+
+    public bool HasRemainingAttempts => NextAttemptNumber <= Repetitions;
+
+    /// <summary>Pontua uma tentativa concluída e a registra na sessão.</summary>
+    public AttemptResult Record(IReadOnlyList<(double T, double Pct)> samples)
+    {
+        // Erros médios das tentativas anteriores + a atual, para a consistência.
+        var means = _attempts
+            .Where(a => a.Score.Metrics.MeanErrorPp is double)
+            .Select(a => a.Score.Metrics.MeanErrorPp!.Value)
+            .ToList();
+
+        double? current = ExerciseScorer.Score(samples, Exercise).Metrics.MeanErrorPp;
+        if (current is double c)
+        {
+            means.Add(c);
+        }
+
+        ScoreResult score = ExerciseScorer.Score(samples, Exercise, means);
+        var result = new AttemptResult(NextAttemptNumber, score);
+        _attempts.Add(result);
+        return result;
+    }
+
+    /// <summary>Resumo para a tela: notas das tentativas, média e melhor nota.</summary>
+    public string Summary()
+    {
+        var notas = _attempts.Where(a => a.Score.Total is not null).Select(a => a.Score.Total!.Value).ToList();
+        if (notas.Count == 0)
+        {
+            return "Nenhuma tentativa pontuada.";
+        }
+
+        string lista = string.Join(" · ", _attempts.Select(a =>
+            $"#{a.Number}: {(a.Score.Total is double t ? t.ToString("0") : "—")}"));
+        return $"{lista} · Média: {notas.Average():0.0} · Melhor: {notas.Max():0}";
+    }
+}

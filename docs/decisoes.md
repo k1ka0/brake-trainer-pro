@@ -13,6 +13,8 @@
 | D9 | Modo demo com dispositivo simulado e nome explícito "não é hardware" | Pedido na especificação; nunca se confunde com pedal real. |
 | D11 | Gráfico desenhado diretamente em WPF (`BrakeChart`), sem biblioteca externa | Controle total do visual escuro e das cores; sem dependência de API de terceiros que eu não conseguiria verificar. Custo: mais código de desenho. |
 | D12 | Gravação de treino no `Core` (`BrakeRecording`), alimentada pelo evento `SampleCaptured` na thread do leitor (~1 kHz) | Requisito 14 da Etapa 2: a captura não depende da frequência da tela. A tela lê só as amostras novas. |
+| D13 | Exercícios em JSON com dois tipos: `pressaoFixa` (alvo + janela de resposta) e `curva` (pontos de tempo e pressão). Novos exercícios não exigem mudança de código | Permite criar os 20 exercícios sem recompilar. Tipos de reação e trail braking entram como novos tipos quando forem necessários. |
+| D14 | Pausa grava a linha do tempo sem o tempo pausado; amostras pausadas são descartadas | Mantém a comparação com a curva correta depois de retomar. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)

@@ -60,6 +60,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private ReferenceCurve? _recCurve;
     private AxisCalibration? _recCal;
     private List<Point> _refPts = new();
+    private TrainingOption? _recOption;
+    private ExerciseSession? _session;
+    private long _restEndTicks;
     private List<Point> _userPts = new();
     private List<Point> _errorPts = new();
     private int _recIndex;
@@ -131,6 +134,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _isRecording;
 
+    [ObservableProperty] private bool _isSessionActive;
+
+    [ObservableProperty] private bool _isPaused;
+
+    [ObservableProperty] private bool _isResting;
+
     [ObservableProperty] private bool _canExport;
 
     [ObservableProperty] private ChartSnapshot? _chart;
@@ -142,6 +151,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _trialText = "Nenhum treino gravado nesta sessão.";
 
     public ObservableCollection<TrainingOption> TrainingOptions { get; } = new();
+
+    public string PauseLabel => IsPaused ? "Retomar" : "Pausar";
+
+    partial void OnIsPausedChanged(bool value) => OnPropertyChanged(nameof(PauseLabel));
 
     public void Initialize(IntPtr hwnd)
     {
@@ -323,6 +336,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Lê a amostra mais recente e atualiza a interface. Chamado a ~30 Hz pela janela.</summary>
     public void Tick()
     {
+        if (IsResting)
+        {
+            TickRest();
+            return;
+        }
+
         if (_reader is null)
         {
             return;
@@ -388,20 +407,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnSampleCaptured(PedalSample sample) => _recording?.TryCapture(sample);
 
+    /// <summary>Inicia uma sessão do treino selecionado (uma ou mais tentativas).</summary>
     [RelayCommand]
     private void StartRecording()
     {
-        if (_reader is null || _reader.Status != ReaderStatus.Connected || SelectedAxis is null)
+        if (IsSessionActive)
         {
-            SetStatus("Conecte o pedal e selecione o eixo do freio antes de iniciar o treino.", isError: true);
             return;
         }
 
-        AxisCalibration? cal = CurrentCalibrationOrNull();
-        int axisIndex = _reader.Axes.ToList().FindIndex(a => a.Id == SelectedAxis.Id);
-        if (cal is null || axisIndex < 0)
+        if (_reader is null || _reader.Status != ReaderStatus.Connected || SelectedAxis is null)
         {
-            SetStatus("Calibração inválida. Refaça a calibração antes de treinar.", isError: true);
+            SetStatus("Conecte o pedal e selecione o eixo do freio antes de iniciar o treino.", isError: true);
             return;
         }
 
@@ -412,12 +429,38 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        ReferenceCurve curve = option.Curve;
+        if (CurrentCalibrationOrNull() is null)
+        {
+            SetStatus("Calibração inválida. Refaça a calibração antes de treinar.", isError: true);
+            return;
+        }
+
+        _recOption = option;
         _recEx = option.Exercise;
         _recTolerance = _recEx?.TolerancePp ?? DefaultTolerancePp;
+        _session = _recEx is null ? null : new ExerciseSession(_recEx);
+        IsSessionActive = true;
         ScoreText = string.Empty;
         IndicatorsText = string.Empty;
         TipsText = string.Empty;
+        BeginAttempt();
+    }
+
+    /// <summary>Começa a gravação de uma tentativa com a configuração atual.</summary>
+    private void BeginAttempt()
+    {
+        AxisCalibration? cal = CurrentCalibrationOrNull();
+        int axisIndex = _reader is null || SelectedAxis is null
+            ? -1
+            : _reader.Axes.ToList().FindIndex(a => a.Id == SelectedAxis.Id);
+        if (cal is null || axisIndex < 0 || _recOption is null)
+        {
+            SetStatus("Não foi possível iniciar a tentativa: verifique dispositivo, eixo e calibração.", isError: true);
+            EndSession();
+            return;
+        }
+
+        ReferenceCurve curve = _recOption.Curve;
         _recording?.Stop();
         _recording = new BrakeRecording(axisIndex, Stopwatch.GetTimestamp(), Stopwatch.Frequency, curve.Duration);
         _recCurve = curve;
@@ -426,26 +469,94 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _userPts = new List<Point>();
         _errorPts = new List<Point>();
         _refPts = SampleCurve(curve);
+        IsResting = false;
         IsRecording = true;
+        IsPaused = false;
         CanExport = false;
         DeviationText = "Acompanhe a curva.";
         DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
-        TrialText = $"Treino em andamento: {curve.Name}.";
+        int number = _session?.NextAttemptNumber ?? 1;
+        int total = _session?.Repetitions ?? 1;
+        TrialText = _session is null
+            ? $"Treino em andamento: {curve.Name}."
+            : $"Tentativa {number} de {total} em andamento: {curve.Name}.";
         Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts);
-        SetStatus($"Treino iniciado: {curve.Name}. Pise seguindo a curva azul.");
+        SetStatus($"Tentativa {number} iniciada. Pise seguindo a curva azul.");
     }
 
     [RelayCommand]
-    private void StopRecording()
+    private void TogglePause()
     {
-        if (_recording is null || !_recording.IsActive)
+        if (_recording is null || !IsRecording)
         {
             return;
         }
 
-        _recording.Stop();
-        UpdateTrial();
-        FinishTrial();
+        if (IsPaused)
+        {
+            _recording.Resume(Stopwatch.GetTimestamp());
+            IsPaused = false;
+            SetStatus("Retomado. O tempo pausado não entrou na tentativa.");
+        }
+        else
+        {
+            _recording.Pause(Stopwatch.GetTimestamp());
+            IsPaused = true;
+            SetStatus("Pausado. Nada é gravado até retomar.");
+        }
+    }
+
+    /// <summary>Descarta a tentativa atual (não pontuada) e começa de novo.</summary>
+    [RelayCommand]
+    private void RestartAttempt()
+    {
+        if (!IsRecording)
+        {
+            return;
+        }
+
+        _recording?.Stop();
+        BeginAttempt();
+        SetStatus("Tentativa reiniciada. A anterior foi descartada e não entrou na nota.");
+    }
+
+    /// <summary>Finaliza a sessão. A tentativa em andamento, se houver, é descartada.</summary>
+    [RelayCommand]
+    private void StopRecording()
+    {
+        if (!IsSessionActive)
+        {
+            return;
+        }
+
+        if (IsRecording)
+        {
+            _recording?.Stop();
+            IsRecording = false;
+            IsPaused = false;
+            SetStatus("Treino finalizado. A tentativa em andamento foi descartada.");
+        }
+        else
+        {
+            SetStatus("Treino finalizado.");
+        }
+
+        IsResting = false;
+        EndSession();
+    }
+
+    private void EndSession()
+    {
+        IsSessionActive = false;
+        IsResting = false;
+        IsRecording = false;
+        IsPaused = false;
+        if (_session is { Attempts.Count: > 0 })
+        {
+            TrialText = _session.Summary();
+        }
+
+        CanExport = _recording is not null;
     }
 
     [RelayCommand]
@@ -528,7 +639,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (!_recording.IsActive)
         {
-            FinishTrial();
+            FinishAttempt();
         }
     }
 
@@ -545,7 +656,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         };
     }
 
-    private void FinishTrial()
+    /// <summary>Fecha a tentativa: pontua (se for exercício), registra e decide o próximo passo.</summary>
+    private void FinishAttempt()
     {
         if (_recording is null || _recCurve is null || _recCal is null)
         {
@@ -553,38 +665,66 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         IsRecording = false;
+        IsPaused = false;
         CanExport = true;
         AxisCalibration cal = _recCal;
         ReferenceCurve curve = _recCurve;
         List<(double T, int Raw)> all = _recording.ReadFrom(0);
-        TrialSummary summary = TrialSummaryCalculator.Summarize(
-            all.Select(s => (cal.Percent(s.Raw), curve.ValueAt(s.T))), _recTolerance);
-        TrialText = summary.Samples == 0
-            ? "Treino encerrado sem amostras."
-            : $"Erro médio: {summary.MeanAbsoluteError:0.0} pp · Tempo dentro de ±{_recTolerance:0} pp: {summary.PercentInsideTolerance:0}% · {summary.Samples} amostras";
+        var pct = all.Select(s => (s.T, cal.Percent(s.Raw))).ToList();
 
-        if (_recEx is not null)
+        if (_session is null)
         {
-            ShowScore(_recEx, all.Select(s => (s.T, cal.Percent(s.Raw))).ToList());
+            // Curva livre: uma tentativa, sem nota.
+            TrialSummary summary = TrialSummaryCalculator.Summarize(
+                pct.Select(p => (p.Item2, curve.ValueAt(p.T))), _recTolerance);
+            TrialText = summary.Samples == 0
+                ? "Treino encerrado sem amostras."
+                : $"Erro médio: {summary.MeanAbsoluteError:0.0} pp · Tempo dentro de ±{_recTolerance:0} pp: {summary.PercentInsideTolerance:0}% · {summary.Samples} amostras";
+            EndSession();
+            SetStatus("Treino concluído. Exporte o CSV se quiser analisar.");
+            return;
         }
 
-        SetStatus("Treino concluído. Exporte o CSV se quiser analisar.");
+        AttemptResult result = _session.Record(pct);
+        ShowScore(result.Score);
+        TrialText = _session.Summary();
+
+        if (_session.HasRemainingAttempts)
+        {
+            if (_session.Exercise.RestSeconds > 0)
+            {
+                IsResting = true;
+                _restEndTicks = Stopwatch.GetTimestamp() + (long)(_session.Exercise.RestSeconds * Stopwatch.Frequency);
+                SetStatus($"Tentativa {result.Number} concluída. Descanso antes da próxima.");
+            }
+            else
+            {
+                BeginAttempt();
+            }
+        }
+        else
+        {
+            EndSession();
+            SetStatus("Sessão concluída. Veja as notas e exporte o CSV se quiser analisar.");
+        }
     }
 
-    private void ShowScore(ExerciseDefinition ex, IReadOnlyList<(double T, double Pct)> samples)
+    private void TickRest()
     {
-        if (!_sessionMeanErrors.TryGetValue(ex.Id, out List<double>? previous))
+        double remaining = (_restEndTicks - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency;
+        if (remaining > 0)
         {
-            previous = new List<double>();
-            _sessionMeanErrors[ex.Id] = previous;
+            DeviationText = $"Descanso: {Math.Ceiling(remaining):0} s";
+            DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
+            return;
         }
 
-        ScoreResult result = FixedPressureScorer.Score(samples, ex, previous);
-        if (result.Metrics.MeanErrorPp is double meanErr)
-        {
-            previous.Add(meanErr);
-        }
+        IsResting = false;
+        BeginAttempt();
+    }
 
+    private void ShowScore(ScoreResult result)
+    {
         ScoreText = result.Total is double total
             ? $"Nota: {total:0}/100"
             : "Nota: —";

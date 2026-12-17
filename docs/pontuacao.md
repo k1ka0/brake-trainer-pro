@@ -59,7 +59,18 @@ Pesos padrão (da especificação): Precisão 40, Estabilidade 20, Tempo de resp
 - Sem indicador abaixo de 0,8: "Ótima execução".
 - Alvo não atingido: informa o alvo e a janela de resposta.
 
-## 8. Limitações
+## 8. Exercícios do tipo curva
+
+Para o tipo `curva`, a referência é a curva de pontos do arquivo, não um alvo constante.
+
+- Erro em cada instante: `d(t) = s(t) − ref(t)`, com sinal.
+- Precisão: `1 − média(|d|) / erroMáximo`.
+- Estabilidade: `1 − desvio_padrão(d) / desvioMáximo`.
+- Suavidade: `1 − média(|d(t+dt) − d(t)|/dt) / suavidadeMáxima`. Mede o quanto o erro muda; uma rampa seguida com precisão não é penalizada.
+- Tempo dentro da tolerância: porcentagem de instantes com `|d| ≤ tolerância`. É informativo; não entra na nota.
+- Tempo de resposta: não se aplica (n/d) porque a curva não tem janela de resposta.
+
+## 9. Limitações
 
 - Os limites (erro máximo 10 pp, desvio 4 pp, resposta de 1 a 5 s) são pontos de partida, não valores validados. Serão calibrados com pilotos reais na Fase 9.
 - Os pesos e os limites ficam no arquivo do exercício (`Exercises/*.json`), para ajuste sem recompilar.

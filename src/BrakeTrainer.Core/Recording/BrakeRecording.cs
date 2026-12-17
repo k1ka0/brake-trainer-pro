@@ -13,12 +13,13 @@ public sealed class BrakeRecording
     private const double GraceSeconds = 0.5;
 
     private readonly object _lock = new();
-    private readonly List<(long Ticks, int Raw)> _samples = new();
+    private readonly List<(double T, int Raw)> _samples = new();
     private readonly int _axisIndex;
-    private readonly long _startTicks;
+    private long _startTicks;
     private readonly long _ticksPerSecond;
     private readonly double _durationSeconds;
     private bool _active = true;
+    private long? _pausedAt;
 
     public BrakeRecording(int axisIndex, long startTicks, long ticksPerSecond, double durationSeconds)
     {
@@ -41,7 +42,7 @@ public sealed class BrakeRecording
     {
         lock (_lock)
         {
-            if (!_active)
+            if (!_active || _pausedAt is not null)
             {
                 return false;
             }
@@ -63,7 +64,7 @@ public sealed class BrakeRecording
                 return false;
             }
 
-            _samples.Add((sample.TimestampTicks, sample.RawAxes[_axisIndex]));
+            _samples.Add((t, sample.RawAxes[_axisIndex]));
             return true;
         }
     }
@@ -71,6 +72,36 @@ public sealed class BrakeRecording
     public void Stop()
     {
         lock (_lock) _active = false;
+    }
+
+    /// <summary>Pausa a gravação. As amostras recebidas enquanto pausada são descartadas.</summary>
+    public void Pause(long nowTicks)
+    {
+        lock (_lock)
+        {
+            if (_active && _pausedAt is null)
+            {
+                _pausedAt = nowTicks;
+            }
+        }
+    }
+
+    /// <summary>Retoma a gravação. O tempo pausado não entra na linha do tempo do exercício.</summary>
+    public void Resume(long nowTicks)
+    {
+        lock (_lock)
+        {
+            if (_pausedAt is long since)
+            {
+                _startTicks += nowTicks - since;
+                _pausedAt = null;
+            }
+        }
+    }
+
+    public bool IsPaused
+    {
+        get { lock (_lock) return _pausedAt is not null; }
     }
 
     public int Count
@@ -83,14 +114,8 @@ public sealed class BrakeRecording
     {
         lock (_lock)
         {
-            var result = new List<(double T, int Raw)>(Math.Max(0, _samples.Count - index));
-            for (int i = Math.Max(0, index); i < _samples.Count; i++)
-            {
-                var (ticks, raw) = _samples[i];
-                result.Add(((ticks - _startTicks) / (double)_ticksPerSecond, raw));
-            }
-
-            return result;
+            // O tempo de cada amostra foi fixado na captura; uma pausa não altera amostras já gravadas.
+            return _samples.GetRange(Math.Max(0, index), Math.Max(0, _samples.Count - index));
         }
     }
 }

@@ -13,5 +13,8 @@
   "respostaBoaSegundos": 1,
   "respostaMaximaSegundos": 5,
   "suavidadeMaximaPpPorSegundo": 30,
-  "pesos": { "precisao": 40, "estabilidade": 20, "tempoResposta": 15, "suavidade": 15, "consistencia": 10 }
+  "pesos": { "precisao": 40, "estabilidade": 20, "tempoResposta": 15, "suavidade": 15, "consistencia": 10 },
+  "tipo": "pressaoFixa",
+  "repeticoes": 3,
+  "descansoSegundos": 5
 }

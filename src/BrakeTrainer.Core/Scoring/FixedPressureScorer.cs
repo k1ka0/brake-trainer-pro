@@ -168,7 +168,7 @@ public static class FixedPressureScorer
         return Clamp01(1 - sd / ex.MaxMeanErrorPp);
     }
 
-    private static List<string> BuildTips(bool reached, ScoreMetrics m, List<IndicatorScore> indicators, ExerciseDefinition ex)
+    internal static List<string> BuildTips(bool reached, ScoreMetrics m, List<IndicatorScore> indicators, ExerciseDefinition ex)
     {
         var tips = new List<string>();
         if (!reached)

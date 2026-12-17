@@ -125,7 +125,9 @@
                             <ComboBox Width="380" ItemsSource="{Binding TrainingOptions}" SelectedItem="{Binding SelectedOption}"
                                       DisplayMemberPath="Name" Margin="0,0,8,8"/>
                             <Button Content="Iniciar treino" Command="{Binding StartRecordingCommand}"/>
-                            <Button Content="Parar" Command="{Binding StopRecordingCommand}"/>
+                            <Button Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" IsEnabled="{Binding IsRecording}"/>
+                            <Button Content="Reiniciar tentativa" Command="{Binding RestartAttemptCommand}" IsEnabled="{Binding IsRecording}"/>
+                            <Button Content="Finalizar" Command="{Binding StopRecordingCommand}" IsEnabled="{Binding IsSessionActive}"/>
                             <Button Content="Exportar CSV" Command="{Binding ExportCsvCommand}" IsEnabled="{Binding CanExport}"/>
                         </WrapPanel>
                         <TextBlock Grid.Row="1" FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"

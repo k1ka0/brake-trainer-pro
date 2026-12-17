@@ -14,7 +14,12 @@ public sealed record ScoringWeights(
 public sealed record IndicatorScore(string Key, string Label, double? Score, double Weight);
 
 /// <summary>Métricas brutas usadas nas contas, para a tela e para o CSV.</summary>
-public sealed record ScoreMetrics(double? MeanErrorPp, double? StdDevPp, double? ResponseSeconds, double? SmoothnessPpPerSecond);
+public sealed record ScoreMetrics(
+    double? MeanErrorPp,
+    double? StdDevPp,
+    double? ResponseSeconds,
+    double? SmoothnessPpPerSecond,
+    double? PercentInsideTolerance = null);
 
 public sealed record ScoreResult(
     double? Total,
