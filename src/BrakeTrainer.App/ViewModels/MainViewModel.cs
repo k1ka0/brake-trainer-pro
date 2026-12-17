@@ -63,6 +63,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private TrainingOption? _recOption;
     private ExerciseSession? _session;
     private long _restEndTicks;
+    private readonly AppSettingsStore _settingsStore = new(System.IO.Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BrakeTrainerPro", "settings.json"));
+    private bool _loadingSettings;
     private List<Point> _userPts = new();
     private List<Point> _errorPts = new();
     private int _recIndex;
@@ -140,6 +143,54 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _isResting;
 
+    [ObservableProperty] private string _userName = "Piloto";
+
+    [ObservableProperty] private string _currentPage = "dashboard";
+
+    [ObservableProperty] private string _connectedPedalText = "Nenhum pedal selecionado";
+
+    [ObservableProperty] private string _lastScoreText = "—";
+
+    [ObservableProperty] private string _averageScoreText = "—";
+
+    [ObservableProperty] private string _trainingCountText = "0 tentativas";
+
+    [ObservableProperty] private string _recentScoresText = "Nenhuma tentativa ainda";
+
+    public ObservableCollection<AttemptRow> History { get; } = new();
+
+    partial void OnUserNameChanged(string value)
+    {
+        if (_loadingSettings || string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        try
+        {
+            _settingsStore.Save(new AppSettings(value.Trim()));
+        }
+        catch (IOException ex)
+        {
+            SetStatus($"Não foi possível salvar o nome: {ex.Message}", isError: true);
+        }
+    }
+
+    [RelayCommand]
+    private void Navigate(string? page) => CurrentPage = string.IsNullOrEmpty(page) ? "dashboard" : page;
+
+    [RelayCommand]
+    private void SelectOption(TrainingOption? option)
+    {
+        if (option is null)
+        {
+            return;
+        }
+
+        SelectedOption = option;
+        CurrentPage = "training";
+    }
+
     [ObservableProperty] private bool _canExport;
 
     [ObservableProperty] private ChartSnapshot? _chart;
@@ -160,6 +211,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _hwnd = hwnd;
         _savedProfiles = _profiles.Load();
+        _loadingSettings = true;
+        UserName = _settingsStore.Load().UserName;
+        _loadingSettings = false;
         LoadExercises();
 
         if (_profiles.LoadWarning is { } warning)
@@ -261,6 +315,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        ConnectedPedalText = value.Name;
         SelectedDeviceIdentifier = value.Id == DemoInputProvider.DemoDeviceId
             ? "Dispositivo simulado"
             : value.IdentifierText + (value.Manufacturer is { } m ? $" · {m}" : string.Empty);
@@ -687,6 +742,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         AttemptResult result = _session.Record(pct);
         ShowScore(result.Score);
+        AddHistory(result, _recEx!);
         TrialText = _session.Summary();
 
         if (_session.HasRemainingAttempts)
@@ -721,6 +777,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         IsResting = false;
         BeginAttempt();
+    }
+
+    private void AddHistory(AttemptResult result, ExerciseDefinition ex)
+    {
+        string indicators = string.Join(" · ", result.Score.Indicators.Select(i =>
+            $"{i.Label} {(i.Score is double sc ? (sc * 100).ToString("0") : "n/d")}"));
+        History.Insert(0, new AttemptRow(
+            DateTime.Now,
+            ex.Name,
+            SelectedDevice?.Name ?? "—",
+            result.Score.Total,
+            indicators));
+        RefreshDashboard();
+    }
+
+    /// <summary>Atualiza os números do painel a partir do histórico da sessão.</summary>
+    private void RefreshDashboard()
+    {
+        var scores = History.Where(h => h.Score is not null).Select(h => h.Score!.Value).ToList();
+        LastScoreText = scores.Count > 0 ? $"{scores[0]:0}/100" : "—";
+        AverageScoreText = scores.Count > 0 ? $"{scores.Average():0.0}/100" : "—";
+        TrainingCountText = $"{History.Count} tentativa(s)";
+        RecentScoresText = scores.Count > 0
+            ? string.Join(" · ", scores.Take(5).Reverse().Select(v => $"{v:0}"))
+            : "Nenhuma tentativa ainda";
     }
 
     private void ShowScore(ScoreResult result)

@@ -20,6 +20,11 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Interface (Fase 5, pendente de uso real)
+- [ ] Revisar o visual das 7 páginas com o pedal conectado. Até aqui, a verificação foi navegação automática (todas as páginas abrem), não revisão visual.
+- [ ] Histórico só guarda a sessão atual do app. Persistência em banco chega na Fase 6.
+- [ ] Áudio e alertas (aba Configurações) chegam na Fase 7.
+
 ## Pontuação e exercício de pressão fixa (Fase 3, pendente de uso real)
 - [ ] Testar o exercício com o pedal real e conferir se a nota faz sentido para uma pisada boa e uma ruim.
 - [ ] Os limites (erro 10 pp, desvio 4 pp, resposta 1 a 5 s, suavidade 30 pp/s) são de partida. Calibrar com pilotos na Fase 9.

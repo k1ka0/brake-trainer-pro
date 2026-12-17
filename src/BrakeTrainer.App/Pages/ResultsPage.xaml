@@ -1,0 +1,23 @@
+<UserControl x:Class="BrakeTrainer.App.Pages.ResultsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Resultados" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16"/>
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="ÚLTIMA TENTATIVA"/>
+                    <TextBlock Text="{Binding ScoreText}" FontSize="36" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                    <TextBlock Text="{Binding IndicatorsText}" TextWrapping="Wrap" Margin="0,6,0,6"/>
+                    <TextBlock Text="{Binding TipsText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="SESSÃO"/>
+                    <TextBlock Text="{Binding TrialText}" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding AverageScoreText, StringFormat='Média: {0}'}" Margin="0,8,0,0"/>
+                    <TextBlock Text="{Binding LastScoreText, StringFormat='Última nota: {0}'}"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

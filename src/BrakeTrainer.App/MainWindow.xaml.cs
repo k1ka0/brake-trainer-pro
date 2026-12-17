@@ -1,23 +1,25 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
+using BrakeTrainer.App.Pages;
 using BrakeTrainer.App.ViewModels;
 
 namespace BrakeTrainer.App;
 
+/// <summary>Janela principal: menu lateral, rodapé de status e troca de páginas. O estado vem do MainViewModel.</summary>
 public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(33) };
+    private readonly Dictionary<string, UserControl> _pages = new();
 
     public MainWindow()
     {
         InitializeComponent();
         DataContext = _vm;
         _vm.PropertyChanged += OnViewModelChanged;
-        SizeChanged += (_, _) => UpdateBar();
         _timer.Tick += (_, _) => _vm.Tick();
     }
 
@@ -26,7 +28,7 @@ public partial class MainWindow : Window
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         _vm.Initialize(hwnd);
         _timer.Start();
-        UpdateBar();
+        ShowPage(_vm.CurrentPage);
     }
 
     private void Window_Closed(object? sender, EventArgs e)
@@ -37,25 +39,30 @@ public partial class MainWindow : Window
 
     private void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.BrakePercent))
+        if (e.PropertyName == nameof(MainViewModel.CurrentPage))
         {
-            UpdateBar();
-        }
-        else if (e.PropertyName == nameof(MainViewModel.Chart))
-        {
-            ChartView.SetData(_vm.Chart);
+            ShowPage(_vm.CurrentPage);
         }
     }
 
-    /// <summary>Largura da barra de pressão proporcional ao percentual atual.</summary>
-    private void UpdateBar()
+    /// <summary>Cria cada página na primeira visita e reutiliza depois.</summary>
+    private void ShowPage(string key)
     {
-        double inner = BarHost.ActualWidth;
-        if (inner <= 0)
+        if (!_pages.TryGetValue(key, out UserControl? page))
         {
-            return;
+            page = key switch
+            {
+                "library" => new LibraryPage(),
+                "training" => new TrainingPage(),
+                "results" => new ResultsPage(),
+                "history" => new HistoryPage(),
+                "devices" => new DevicesPage(),
+                "settings" => new SettingsPage(),
+                _ => new DashboardPage(),
+            };
+            _pages[key] = page;
         }
 
-        BarFill.Width = inner * Math.Clamp(_vm.BrakePercent, 0, 100) / 100.0;
+        PageHost.Content = page;
     }
 }

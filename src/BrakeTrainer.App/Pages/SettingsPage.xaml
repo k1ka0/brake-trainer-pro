@@ -1,0 +1,36 @@
+<UserControl x:Class="BrakeTrainer.App.Pages.SettingsPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Configurações" FontSize="26" FontWeight="SemiBold" Margin="0,0,0,16"/>
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="PILOTO"/>
+                    <TextBlock Text="Nome exibido no painel (salvo automaticamente)." Foreground="{StaticResource MutedBrush}"/>
+                    <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Width="300" HorizontalAlignment="Left"
+                             Background="#23272E" Foreground="{StaticResource TextBrush}" Padding="8,6" Margin="0,6,0,0"/>
+                    <TextBlock Text="Idioma: português (Brasil). Áudio e alertas chegam na Fase 7." Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="CALIBRAÇÃO DO EIXO DO FREIO"/>
+                    <WrapPanel>
+                        <Button Content="Calibração guiada (recomendado)" Command="{Binding StartGuidedCalibrationCommand}"/>
+                        <Button Content="Capturar repouso (0%)" Command="{Binding CaptureRestCommand}"/>
+                        <Button Content="Capturar curso total (100%)" Command="{Binding CaptureFullCommand}"/>
+                        <Button Content="Restaurar padrão" Command="{Binding ResetCalibrationCommand}"/>
+                    </WrapPanel>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8" Text="{Binding CalibrationText}"/>
+                    <CheckBox Content="Inverter eixo" IsChecked="{Binding Inverted}"/>
+                    <TextBlock Text="{Binding DeadzoneLowText}"/>
+                    <Slider Minimum="0" Maximum="30" Value="{Binding DeadzoneLowPercent}" TickFrequency="1"/>
+                    <TextBlock Text="{Binding DeadzoneHighText}"/>
+                    <Slider Minimum="0" Maximum="30" Value="{Binding DeadzoneHighPercent}" TickFrequency="1"/>
+                    <WrapPanel Margin="0,8,0,0">
+                        <Button Content="Salvar perfil deste dispositivo" Command="{Binding SaveProfileCommand}"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
