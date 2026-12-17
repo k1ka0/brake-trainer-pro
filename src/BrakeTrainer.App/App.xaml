@@ -99,6 +99,20 @@
             <Setter Property="Margin" Value="0,4,16,4"/>
         </Style>
 
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="#23272E"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush2}"/>
+            <Setter Property="Padding" Value="8,6"/>
+            <Setter Property="Margin" Value="0,0,8,8"/>
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Background" Value="#1B1E23"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="Padding" Value="8,6"/>
+        </Style>
+
         <Style TargetType="Slider">
             <Setter Property="Margin" Value="0,4,0,12"/>
         </Style>

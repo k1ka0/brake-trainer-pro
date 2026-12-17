@@ -41,6 +41,10 @@ public partial class MainWindow : Window
         {
             UpdateBar();
         }
+        else if (e.PropertyName == nameof(MainViewModel.Chart))
+        {
+            ChartView.SetData(_vm.Chart);
+        }
     }
 
     /// <summary>Largura da barra de pressão proporcional ao percentual atual.</summary>

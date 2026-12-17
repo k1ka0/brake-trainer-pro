@@ -47,6 +47,12 @@ public sealed class PedalReader : IDisposable
     /// <summary>Última amostra recebida. Nulo antes da primeira leitura.</summary>
     public PedalSample? Latest => Volatile.Read(ref _latest);
 
+    /// <summary>Disparado na thread do leitor a cada amostra (~1 kHz). Os assinantes devem ser rápidos.</summary>
+    public event Action<PedalSample>? SampleCaptured;
+
+    /// <summary>Último erro lançado por um assinante de <see cref="SampleCaptured"/>.</summary>
+    public string? HandlerError { get; private set; }
+
     public void Start()
     {
         if (_thread is not null)
@@ -84,7 +90,17 @@ public sealed class PedalReader : IDisposable
                 while (!token.IsCancellationRequested)
                 {
                     int[] raw = device.ReadAxes();
-                    Volatile.Write(ref _latest, new PedalSample(Stopwatch.GetTimestamp(), raw));
+                    var sample = new PedalSample(Stopwatch.GetTimestamp(), raw);
+                    Volatile.Write(ref _latest, sample);
+                    try
+                    {
+                        SampleCaptured?.Invoke(sample);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Um consumidor com erro não pode derrubar a captura.
+                        HandlerError = ex.Message;
+                    }
                     token.WaitHandle.WaitOne(TimeSpan.FromMilliseconds(1));
                 }
             }

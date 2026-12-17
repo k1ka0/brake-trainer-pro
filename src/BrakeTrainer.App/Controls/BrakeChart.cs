@@ -1,0 +1,163 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace BrakeTrainer.App.Controls;
+
+/// <summary>Dados prontos para desenhar: X em segundos, Y em percentual 0..100.</summary>
+public sealed record ChartSnapshot(
+    double Duration,
+    double Tolerance,
+    IReadOnlyList<Point> Reference,
+    IReadOnlyList<Point> User,
+    IReadOnlyList<Point> Errors);
+
+/// <summary>
+/// Gráfico de frenagem desenhado diretamente (sem biblioteca externa).
+/// Mostra a curva de referência (azul), a faixa de tolerância, a pressão real (verde)
+/// e os pontos fora da tolerância (vermelho).
+/// </summary>
+public sealed class BrakeChart : FrameworkElement
+{
+    private const double Left = 48;
+    private const double Right = 14;
+    private const double Top = 12;
+    private const double Bottom = 26;
+
+    private static readonly Brush GridBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x37)));
+    private static readonly Brush AxisTextBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x9A, 0xA3, 0xAE)));
+    private static readonly Brush BandBrush = Frozen(new SolidColorBrush(Color.FromArgb(0x33, 0x3B, 0x82, 0xF6)));
+    private static readonly Brush ErrorBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x4D, 0x4D)));
+    private static readonly Pen GridPen = Frozen(new Pen(GridBrush, 1));
+    private static readonly Pen FramePen = Frozen(new Pen(GridBrush, 1));
+    private static readonly Pen ReferencePen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)), 2.2));
+    private static readonly Pen UserPen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88)), 2));
+
+    private ChartSnapshot? _data;
+
+    public void SetData(ChartSnapshot? data)
+    {
+        _data = data;
+        InvalidateVisual();
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        base.OnRender(dc);
+        double w = ActualWidth;
+        double h = ActualHeight;
+        if (w <= 0 || h <= 0)
+        {
+            return;
+        }
+
+        var plot = new Rect(Left, Top, Math.Max(1, w - Left - Right), Math.Max(1, h - Top - Bottom));
+        double duration = _data is { Duration: > 0 } d ? d.Duration : 5;
+
+        Point ToScreen(double t, double pct) =>
+            new(plot.Left + t / duration * plot.Width, plot.Top + (1 - pct / 100.0) * plot.Height);
+
+        DrawGrid(dc, plot, duration);
+
+        if (_data is null)
+        {
+            DrawText(dc, "Inicie um treino para ver a curva", new Point(plot.Left + plot.Width / 2, plot.Top + plot.Height / 2), AxisTextBrush, center: true);
+            return;
+        }
+
+        // Faixa de tolerância ao redor da referência
+        var upper = _data.Reference.Select(p => ToScreen(p.X, Math.Min(100, p.Y + _data.Tolerance))).ToList();
+        var lower = _data.Reference.Select(p => ToScreen(p.X, Math.Max(0, p.Y - _data.Tolerance))).ToList();
+        if (upper.Count > 1)
+        {
+            var band = new StreamGeometry();
+            using (var ctx = band.Open())
+            {
+                ctx.BeginFigure(upper[0], isFilled: true, isClosed: true);
+                ctx.PolyLineTo(upper.Skip(1).ToList(), isStroked: false, isSmoothJoin: false);
+                var back = lower.AsEnumerable().Reverse().ToList();
+                ctx.PolyLineTo(back, isStroked: false, isSmoothJoin: false);
+            }
+
+            band.Freeze();
+            dc.DrawGeometry(BandBrush, null, band);
+        }
+
+        // Curva de referência
+        DrawPolyline(dc, _data.Reference.Select(p => ToScreen(p.X, p.Y)).ToList(), ReferencePen);
+
+        // Pressão real
+        DrawPolyline(dc, _data.User.Select(p => ToScreen(p.X, p.Y)).ToList(), UserPen);
+
+        // Pontos fora da tolerância
+        foreach (Point e in _data.Errors)
+        {
+            dc.DrawEllipse(ErrorBrush, null, ToScreen(e.X, e.Y), 2.6, 2.6);
+        }
+
+        dc.DrawRectangle(null, FramePen, plot);
+    }
+
+    private void DrawGrid(DrawingContext dc, Rect plot, double duration)
+    {
+        for (int pct = 0; pct <= 100; pct += 20)
+        {
+            double y = plot.Top + (1 - pct / 100.0) * plot.Height;
+            dc.DrawLine(GridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+            DrawText(dc, $"{pct}%", new Point(plot.Left - 6, y), AxisTextBrush, rightAlign: true, vcenter: true);
+        }
+
+        double step = duration <= 6 ? 1 : duration <= 15 ? 2 : 5;
+        for (double t = 0; t <= duration + 1e-9; t += step)
+        {
+            double x = plot.Left + t / duration * plot.Width;
+            dc.DrawLine(GridPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+            DrawText(dc, $"{t:0}s", new Point(x, plot.Bottom + 4), AxisTextBrush, center: true);
+        }
+    }
+
+    private static void DrawPolyline(DrawingContext dc, List<Point> points, Pen pen)
+    {
+        if (points.Count < 2)
+        {
+            return;
+        }
+
+        var g = new StreamGeometry();
+        using (var ctx = g.Open())
+        {
+            ctx.BeginFigure(points[0], isFilled: false, isClosed: false);
+            ctx.PolyLineTo(points.Skip(1).ToList(), isStroked: true, isSmoothJoin: false);
+        }
+
+        g.Freeze();
+        dc.DrawGeometry(null, pen, g);
+    }
+
+    private void DrawText(DrawingContext dc, string text, Point anchor, Brush brush,
+        bool rightAlign = false, bool vcenter = false, bool center = false)
+    {
+        var ft = new FormattedText(
+            text,
+            CultureInfo.CurrentUICulture,
+            FlowDirection.LeftToRight,
+            new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal),
+            11,
+            brush,
+            VisualTreeHelper.GetDpi(this).PixelsPerDip);
+
+        double x = anchor.X;
+        double y = anchor.Y;
+        if (rightAlign) x -= ft.Width;
+        if (center) x -= ft.Width / 2;
+        if (vcenter) y -= ft.Height / 2;
+        dc.DrawText(ft, new Point(x, y));
+    }
+
+    private static T Frozen<T>(T freezable) where T : Freezable
+    {
+        freezable.Freeze();
+        return freezable;
+    }
+}

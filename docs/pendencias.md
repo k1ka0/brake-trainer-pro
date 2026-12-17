@@ -20,6 +20,13 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Gráfico de frenagem (Fase 2, pendente de uso real)
+- [ ] Testar o treino com o pedal real: conferir se a curva e a faixa de tolerância acompanham a pisada.
+- [ ] Testar o CSV exportado em Excel pt-BR (separador ';', decimal ',').
+- [ ] Desvio e tempo dentro da tolerância usam tolerância fixa de ±3 pp. Tornar configurável na Fase 3 com os exercícios.
+- [ ] Comparar várias tentativas e rever uma tentativa completa (requisitos 11 e 12 da Etapa 2) ainda não foram feitos.
+- [ ] O gráfico foi verificado por renderização de teste (cores e formas aparecem), não por uso na janela principal.
+
 ## Calibração (entregue nesta rodada, pendente de uso real)
 - [x] Calibração guiada: repouso e curso total só são aceitos com sinal estável por 1 s; o curso total precisa de deslocamento mínimo de 5%.
 - [ ] Zona morta do fabricante no meio da faixa: não testada. Verificar pela própria calibração guiada no pedal real.

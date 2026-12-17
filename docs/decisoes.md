@@ -11,6 +11,8 @@
 | D7 | Calibração = RawMin (0%), RawMax (100%), zonas mortas inicial/final, inversão | Cobre o requisito 7 da Etapa 1 e funciona para os dois tipos de sensor. |
 | D8 | Perfis em JSON por dispositivo, em `%LOCALAPPDATA%\BrakeTrainerPro\profiles.json`, escrita atômica | Configurações sobrevivem a atualizações; arquivo corrompido é preservado, não apagado. |
 | D9 | Modo demo com dispositivo simulado e nome explícito "não é hardware" | Pedido na especificação; nunca se confunde com pedal real. |
+| D11 | Gráfico desenhado diretamente em WPF (`BrakeChart`), sem biblioteca externa | Controle total do visual escuro e das cores; sem dependência de API de terceiros que eu não conseguiria verificar. Custo: mais código de desenho. |
+| D12 | Gravação de treino no `Core` (`BrakeRecording`), alimentada pelo evento `SampleCaptured` na thread do leitor (~1 kHz) | Requisito 14 da Etapa 2: a captura não depende da frequência da tela. A tela lê só as amostras novas. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)

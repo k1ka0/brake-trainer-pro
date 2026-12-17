@@ -1,10 +1,15 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Text;
+using System.Windows;
 using System.Windows.Media;
 using BrakeTrainer.Core.Calibration;
 using BrakeTrainer.Core.Input;
 using BrakeTrainer.Core.Profiles;
+using BrakeTrainer.Core.Recording;
+using BrakeTrainer.Core.Training;
+using BrakeTrainer.App.Controls;
 using BrakeTrainer.Input.DirectInput;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -42,6 +47,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _suppressProfileUpdate;
     private int _axisCount = -1;
     private GuidedCalibrator? _guided;
+
+    // Gravação de treino: a captura roda na thread do leitor; a tela só lê o que já foi gravado.
+    private const double TolerancePp = 3.0;
+    private const int PlotDecimation = 5;
+    private BrakeRecording? _recording;
+    private ReferenceCurve? _recCurve;
+    private AxisCalibration? _recCal;
+    private List<Point> _refPts = new();
+    private List<Point> _userPts = new();
+    private List<Point> _errorPts = new();
+    private int _recIndex;
     private CalibrationPhase? _lastGuidedPhase;
 
     public MainViewModel()
@@ -99,6 +115,22 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _kindHelp = string.Empty;
 
     [ObservableProperty] private System.Windows.Visibility _noDeviceVisibility = System.Windows.Visibility.Collapsed;
+
+    [ObservableProperty] private ReferenceCurve? _selectedCurve = ReferenceCurve.Presets()[0];
+
+    [ObservableProperty] private bool _isRecording;
+
+    [ObservableProperty] private bool _canExport;
+
+    [ObservableProperty] private ChartSnapshot? _chart;
+
+    [ObservableProperty] private string _deviationText = "Aguardando treino.";
+
+    [ObservableProperty] private Brush _deviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
+
+    [ObservableProperty] private string _trialText = "Nenhum treino gravado nesta sessão.";
+
+    public IReadOnlyList<ReferenceCurve> CurvePresets { get; } = ReferenceCurve.Presets();
 
     public void Initialize(IntPtr hwnd)
     {
@@ -206,6 +238,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ? new DemoInputProvider()
             : _directInput ?? throw new InvalidOperationException("Sem provedor DirectInput.");
         _reader = new PedalReader(provider, value.Id);
+        _reader.SampleCaptured += OnSampleCaptured;
         _reader.Start();
         UpdateCalibrationTexts();
     }
@@ -310,6 +343,177 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         BrakePercent = calibration.Percent(raw);
         BrakePercentText = $"{BrakePercent:0}%";
         BrakeKindText = CurrentKind == PedalKind.LoadCell ? "Força (célula de carga)" : "Posição (potenciômetro)";
+
+        if (IsRecording)
+        {
+            UpdateTrial();
+        }
+    }
+
+    private void OnSampleCaptured(PedalSample sample) => _recording?.TryCapture(sample);
+
+    [RelayCommand]
+    private void StartRecording()
+    {
+        if (_reader is null || _reader.Status != ReaderStatus.Connected || SelectedAxis is null)
+        {
+            SetStatus("Conecte o pedal e selecione o eixo do freio antes de iniciar o treino.", isError: true);
+            return;
+        }
+
+        AxisCalibration? cal = CurrentCalibrationOrNull();
+        int axisIndex = _reader.Axes.ToList().FindIndex(a => a.Id == SelectedAxis.Id);
+        if (cal is null || axisIndex < 0)
+        {
+            SetStatus("Calibração inválida. Refaça a calibração antes de treinar.", isError: true);
+            return;
+        }
+
+        ReferenceCurve curve = SelectedCurve ?? CurvePresets[0];
+        _recording?.Stop();
+        _recording = new BrakeRecording(axisIndex, Stopwatch.GetTimestamp(), Stopwatch.Frequency, curve.Duration);
+        _recCurve = curve;
+        _recCal = cal;
+        _recIndex = 0;
+        _userPts = new List<Point>();
+        _errorPts = new List<Point>();
+        _refPts = SampleCurve(curve);
+        IsRecording = true;
+        CanExport = false;
+        DeviationText = "Acompanhe a curva.";
+        DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
+        TrialText = $"Treino em andamento: {curve.Name}.";
+        Chart = new ChartSnapshot(curve.Duration, TolerancePp, _refPts, _userPts, _errorPts);
+        SetStatus($"Treino iniciado: {curve.Name}. Pise seguindo a curva azul.");
+    }
+
+    [RelayCommand]
+    private void StopRecording()
+    {
+        if (_recording is null || !_recording.IsActive)
+        {
+            return;
+        }
+
+        _recording.Stop();
+        UpdateTrial();
+        FinishTrial();
+    }
+
+    [RelayCommand]
+    private void ExportCsv()
+    {
+        if (_recording is null || _recCurve is null || _recCal is null)
+        {
+            SetStatus("Nenhum treino gravado para exportar.", isError: true);
+            return;
+        }
+
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BrakeTrainerPro", "exports");
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, $"tentativa-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+            string csv = RecordingExport.ToCsv(_recording.ReadFrom(0), _recCal, _recCurve);
+            File.WriteAllText(file, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            SetStatus($"CSV exportado: {file}");
+        }
+        catch (IOException ex)
+        {
+            SetStatus($"Não foi possível exportar: {ex.Message}", isError: true);
+        }
+    }
+
+    private static List<Point> SampleCurve(ReferenceCurve curve)
+    {
+        var pts = new List<Point>();
+        const double step = 0.02;
+        for (double t = 0; t < curve.Duration; t += step)
+        {
+            pts.Add(new Point(t, curve.ValueAt(t)));
+        }
+
+        pts.Add(new Point(curve.Duration, curve.ValueAt(curve.Duration)));
+        return pts;
+    }
+
+    /// <summary>Lê só as amostras novas gravadas desde a última vez e atualiza o gráfico e o desvio atual.</summary>
+    private void UpdateTrial()
+    {
+        if (_recording is null || _recCurve is null || _recCal is null)
+        {
+            return;
+        }
+
+        List<(double T, int Raw)> fresh = _recording.ReadFrom(_recIndex);
+        bool changed = false;
+        for (int i = 0; i < fresh.Count; i++)
+        {
+            int globalIndex = _recIndex + i;
+            if (globalIndex % PlotDecimation != 0)
+            {
+                continue;
+            }
+
+            var (t, raw) = fresh[i];
+            double pct = _recCal.Percent(raw);
+            double reference = _recCurve.ValueAt(t);
+            _userPts.Add(new Point(t, pct));
+            changed = true;
+
+            DeviationZone zone = Deviation.Classify(pct, reference, TolerancePp);
+            if (zone != DeviationZone.Inside)
+            {
+                _errorPts.Add(new Point(t, pct));
+            }
+
+            ShowDeviation(pct, reference, zone);
+        }
+
+        _recIndex += fresh.Count;
+        if (changed)
+        {
+            Chart = new ChartSnapshot(_recCurve.Duration, TolerancePp, _refPts, _userPts, _errorPts);
+        }
+
+        if (!_recording.IsActive)
+        {
+            FinishTrial();
+        }
+    }
+
+    private void ShowDeviation(double pct, double reference, DeviationZone zone)
+    {
+        double diff = pct - reference;
+        string resource = zone == DeviationZone.Inside ? "AccentBrush" : "AlertBrush";
+        DeviationBrush = (Brush)System.Windows.Application.Current.Resources[resource];
+        DeviationText = zone switch
+        {
+            DeviationZone.Above => $"Acima da curva: +{diff:0.0} pp",
+            DeviationZone.Below => $"Abaixo da curva: {diff:0.0} pp",
+            _ => $"Dentro da faixa (±{TolerancePp:0} pp)",
+        };
+    }
+
+    private void FinishTrial()
+    {
+        if (_recording is null || _recCurve is null || _recCal is null)
+        {
+            return;
+        }
+
+        IsRecording = false;
+        CanExport = true;
+        AxisCalibration cal = _recCal;
+        ReferenceCurve curve = _recCurve;
+        var pairs = _recording.ReadFrom(0).Select(s => (cal.Percent(s.Raw), curve.ValueAt(s.T)));
+        TrialSummary summary = TrialSummaryCalculator.Summarize(pairs, TolerancePp);
+        TrialText = summary.Samples == 0
+            ? "Treino encerrado sem amostras."
+            : $"Erro médio: {summary.MeanAbsoluteError:0.0} pp · Tempo dentro de ±{TolerancePp:0} pp: {summary.PercentInsideTolerance:0}% · {summary.Samples} amostras";
+        SetStatus("Treino concluído. Exporte o CSV se quiser analisar.");
     }
 
     [RelayCommand]
