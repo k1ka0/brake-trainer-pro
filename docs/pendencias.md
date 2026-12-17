@@ -19,3 +19,7 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 ## Decisões em aberto
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
+
+## Calibração (entregue nesta rodada, pendente de uso real)
+- [x] Calibração guiada: repouso e curso total só são aceitos com sinal estável por 1 s; o curso total precisa de deslocamento mínimo de 5%.
+- [ ] Zona morta do fabricante no meio da faixa: não testada. Verificar pela própria calibração guiada no pedal real.

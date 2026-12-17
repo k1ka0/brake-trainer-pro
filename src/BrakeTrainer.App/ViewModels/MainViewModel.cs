@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.IO;
 using System.Windows.Media;
 using BrakeTrainer.Core.Calibration;
@@ -40,6 +41,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private Dictionary<string, DeviceProfile> _savedProfiles = new();
     private bool _suppressProfileUpdate;
     private int _axisCount = -1;
+    private GuidedCalibrator? _guided;
+    private CalibrationPhase? _lastGuidedPhase;
 
     public MainViewModel()
     {
@@ -290,6 +293,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         int raw = sample.RawAxes[index];
+        if (_guided is not null)
+        {
+            ProcessGuidedSample(raw, sample.TimestampTicks);
+        }
+
         AxisCalibration? calibration = CurrentCalibrationOrNull();
         BrakeRawText = $"Bruto: {raw}";
         if (calibration is null)
@@ -302,6 +310,40 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         BrakePercent = calibration.Percent(raw);
         BrakePercentText = $"{BrakePercent:0}%";
         BrakeKindText = CurrentKind == PedalKind.LoadCell ? "Força (célula de carga)" : "Posição (potenciômetro)";
+    }
+
+    [RelayCommand]
+    private void StartGuidedCalibration()
+    {
+        if (CurrentRaw() is null)
+        {
+            SetStatus("Sem leitura do eixo do freio. Selecione o dispositivo e o eixo antes de calibrar.", isError: true);
+            return;
+        }
+
+        _guided = new GuidedCalibrator(Stopwatch.Frequency);
+        _lastGuidedPhase = null;
+        SetStatus(_guided.Instruction);
+    }
+
+    private void ProcessGuidedSample(int raw, long timestampTicks)
+    {
+        GuidedCalibrator guided = _guided!;
+        guided.AddSample(raw, timestampTicks);
+
+        if (guided.Phase == CalibrationPhase.Done)
+        {
+            RawMin = guided.RawMin;
+            RawMax = guided.RawMax;
+            _guided = null;
+            UpdateCalibrationTexts();
+            SetStatus($"Calibração guiada concluída: 0% = {RawMin}, 100% = {RawMax}. Revise e salve o perfil.");
+        }
+        else if (guided.Phase != _lastGuidedPhase)
+        {
+            _lastGuidedPhase = guided.Phase;
+            SetStatus(guided.Instruction);
+        }
     }
 
     [RelayCommand]

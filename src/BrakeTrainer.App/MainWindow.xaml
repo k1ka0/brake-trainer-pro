@@ -121,6 +121,7 @@
 
                         <TextBlock Style="{StaticResource SectionTitle}" Text="CALIBRAÇÃO"/>
                         <WrapPanel>
+                            <Button Content="Calibração guiada (recomendado)" Command="{Binding StartGuidedCalibrationCommand}"/>
                             <Button Content="Capturar repouso (0%)" Command="{Binding CaptureRestCommand}"/>
                             <Button Content="Capturar curso total (100%)" Command="{Binding CaptureFullCommand}"/>
                             <Button Content="Restaurar padrão" Command="{Binding ResetCalibrationCommand}"/>
