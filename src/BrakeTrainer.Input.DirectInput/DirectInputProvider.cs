@@ -48,6 +48,12 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
         foreach (DeviceInstance instance in _dinput.GetDevices(DeviceClass.GameControl, DeviceEnumerationFlags.AttachedOnly))
         {
             var (vid, pid) = ReadVidPid(instance.ProductGuid);
+            // Interfaces sem nenhum eixo (ex.: teclas de controle de um gamepad) não servem para pedal.
+            if (!HasAxes(instance.InstanceGuid))
+            {
+                continue;
+            }
+
             result.Add(new DeviceInfo(instance.InstanceGuid.ToString(), instance.ProductName, vid, pid));
         }
 
@@ -103,6 +109,19 @@ public sealed class DirectInputProvider : IInputProvider, IDisposable
         {
             device.Dispose();
             throw new InputDeviceException("Falha ao configurar o dispositivo no DirectInput.", ex);
+        }
+    }
+
+    private bool HasAxes(Guid instanceGuid)
+    {
+        try
+        {
+            using IDirectInputDevice8 device = _dinput.CreateDevice(instanceGuid);
+            return device.GetObjects(DeviceObjectTypeFlags.Axis).Any(o => AxisMap.Any(m => m.Offset == o.Offset));
+        }
+        catch (Exception)
+        {
+            return false;
         }
     }
 
