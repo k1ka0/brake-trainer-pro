@@ -9,6 +9,7 @@ using BrakeTrainer.Core.Input;
 using BrakeTrainer.Core.Profiles;
 using BrakeTrainer.Core.Persistence;
 using BrakeTrainer.Core.Audio;
+using BrakeTrainer.Core.Career;
 using BrakeTrainer.App.Audio;
 using BrakeTrainer.Core.Recording;
 using BrakeTrainer.Core.Training;
@@ -180,6 +181,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _trainingCountText = "0 tentativas";
 
     [ObservableProperty] private string _recentScoresText = "Nenhuma tentativa ainda";
+
+    [ObservableProperty] private string _careerLevelText = "Nível: Iniciante";
+
+    [ObservableProperty] private string _careerNextText = string.Empty;
+
+    [ObservableProperty] private string _challengeText = string.Empty;
+
+    [ObservableProperty] private string _recommendationText = string.Empty;
+
+    [ObservableProperty] private string _achievementsText = string.Empty;
 
     [ObservableProperty] private FilterOption? _selectedHistoryExercise;
 
@@ -1257,6 +1268,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RecentScoresText = pts.Count > 0
             ? string.Join(" · ", pts.Take(5).Reverse().Select(v => $"{v:0}"))
             : "Nenhuma tentativa ainda";
+        RefreshCareer();
+    }
+
+    /// <summary>Modo carreira: nível, desafio do dia, sessão recomendada e conquistas. Lê o banco; sem banco, mostra o padrão.</summary>
+    private void RefreshCareer()
+    {
+        if (_repo is null)
+        {
+            CareerNextText = "Histórico indisponível: a carreira não pode ser calculada.";
+            return;
+        }
+
+        try
+        {
+            List<CareerAttempt> attempts = _repo.ListAttempts()
+                .Where(a => a.Score is not null)
+                .Select(a => new CareerAttempt(a.ExerciseId ?? a.ExerciseName, a.ExerciseName, a.Score!.Value, a.When))
+                .ToList();
+            List<CatalogItem> catalog = TrainingOptions
+                .Where(o => o.Exercise is not null)
+                .Select(o => new CatalogItem(o.Exercise!.Id, o.Exercise.Name))
+                .ToList();
+
+            CareerStatus st = CareerEngine.Evaluate(attempts, catalog, DateTime.Now);
+            CareerLevelText = $"Nível: {st.LevelLabel}";
+            CareerNextText = st.NextLevelText;
+            ChallengeText = st.Challenge is null
+                ? "Sem desafio hoje."
+                : $"Desafio de hoje: {st.Challenge.ExerciseName}, nota ≥ {st.Challenge.Target:0} — {(st.Challenge.Completed ? "cumprido" : "pendente")}";
+            RecommendationText = st.Recommendation is null
+                ? "Sem exercícios no catálogo."
+                : $"Sessão recomendada: {st.Recommendation.ExerciseName}. {st.Recommendation.Reason}";
+            AchievementsText = string.Join(Environment.NewLine,
+                st.Achievements.Select(a => $"{(a.Unlocked ? "[x]" : "[ ]")} {a.Title}: {a.Description}"));
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Carreira não calculada: {ex.Message}", isError: true);
+        }
     }
 
     private void ShowScore(ScoreResult result)

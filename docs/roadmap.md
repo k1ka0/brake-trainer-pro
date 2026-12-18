@@ -12,7 +12,7 @@ Cada fase só avança com os critérios de aceite cumpridos.
 | 5 | Interface completa: Painel, Biblioteca, Treino, Resultados, Histórico, Dispositivos, Configurações | **Pronta e navegável (67 testes; todas as páginas abrem sem erro na automação). Uso com pedal real pendente.** |
 | 6 | SQLite: histórico, recordes, exportação CSV, migrações, gravação automática | **Pronta: 75 testes; teste ponta a ponta com o modo demo gravou sessão e tentativas no banco.** Gráfico de evolução e comparação de tentativas ficaram pendentes (ver pendências). |
 | 7 | Áudio: contagem, avisos de pressão, fim de tentativa, novo recorde, volume, voz e modo discreto | **Pronto e testado (85 testes; contagem e avisos aparecem na execução automatizada). Audição real pendente.** |
-| 8 | Modo carreira, metas, conquistas, desafios | Planejada |
+| 8 | Modo carreira e níveis (metas, conquistas, recordes, desafios diários, sessões recomendadas) | **Pronto e testado (92 testes). Regras em carreira.md. Metas personalizadas ficam para depois.** |
 | 9 | Suíte de testes de hardware e de desempenho com pedais de várias marcas | Planejada |
 | 10 | Instalador Windows x64, ícone, logs de diagnóstico, versionamento, atualização | Planejada |
 | Futuro | Consistência de 10 frenagens, modo memória muscular, modo competição | Fora do escopo do MVP |
