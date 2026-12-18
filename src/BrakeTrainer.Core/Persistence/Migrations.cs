@@ -71,5 +71,7 @@ internal static class Migrations
         CREATE INDEX ix_tentativas_criado ON tentativas(criado_em);
         CREATE INDEX ix_amostras_tentativa ON amostras(tentativa_id);
         """,
+        // v2: modo da sessão (treino ou prova). Sessões antigas ficam como treino.
+        "ALTER TABLE sessoes ADD COLUMN modo TEXT NOT NULL DEFAULT 'treino';",
     ];
 }

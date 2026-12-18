@@ -53,8 +53,8 @@ public class PersistenceTests : IDisposable
     [Fact]
     public void Migracao_e_idempotente()
     {
-        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(1, db.SchemaVersion);
-        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(1, db.SchemaVersion);
+        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(2, db.SchemaVersion);
+        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(2, db.SchemaVersion);
     }
 
     [Fact]
@@ -196,5 +196,21 @@ public class PersistenceTests : IDisposable
         Assert.Equal(50, ghost.Samples.Count); // 0,5 s a 100 Hz
         Assert.Equal(0, ghost.Samples[0].T, 6);
         Assert.Null(repo.BestAttempt("outro-exercicio"));
+    }
+
+    [Fact]
+    public void Sessao_de_prova_fica_marcada_e_treino_normal_nao()
+    {
+        using var db = BrakeDatabase.Open(_path);
+        var repo = new HistoryRepository(db);
+        long user = repo.EnsureUser("Kiko");
+        long prova = repo.StartSession(user, null, null, null, "Pressão fixa 50%", DateTime.Now, "prova");
+        long treino = repo.StartSession(user, null, null, null, "Pressão fixa 50%", DateTime.Now);
+        repo.SaveAttempt(prova, 1, Score(80), Samples(0.1), DateTime.Now);
+        repo.SaveAttempt(treino, 1, Score(70), Samples(0.1), DateTime.Now.AddSeconds(1));
+
+        var list = repo.ListAttempts();
+        Assert.Equal("prova", list.Single(a => a.Score == 80).Mode);
+        Assert.Equal("treino", list.Single(a => a.Score == 70).Mode);
     }
 }

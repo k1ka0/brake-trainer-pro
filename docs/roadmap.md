@@ -26,6 +26,6 @@ Cada fase só avança com os critérios de aceite cumpridos.
 ## Próximas melhorias (ordem combinada com o usuário)
 1. Tom de pressão para treinar de olhos fechados (feito: código e testes; falta ouvir com o pedal).
 2. Fantasma: sobrepor a melhor tentativa do exercício no gráfico (feito: aviso e testes; linha tracejada ainda sem inspeção visual).
-3. Modo prova: sem avisos, sem dicas, com cronômetro.
+3. Modo prova: sem avisos, sem dicas, com cronômetro (feito: testado no app; falta uso com o pedal).
 4. Diagnóstico com dica de causa após cada tentativa.
 5. Trechos de pista extraídos de telemetria de simulador (depende de escolher o jogo e verificar as condições de uso).

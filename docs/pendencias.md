@@ -20,6 +20,11 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Modo prova (opção 4, pendente de uso real)
+- [ ] Verificar com o pedal se a curva de referência sozinha basta para seguir o exercício (ou se falta a barra de referência numérica).
+- [ ] A carreira conta tentativas de prova como as demais. Decidir se a prova deve contar para nível e desafio.
+- [ ] Exportação CSV ainda não traz a coluna de modo (prova ou treino); o histórico mostra '· prova'.
+
 ## Fantasma (opção 2, pendente de uso real)
 - [ ] Ver a linha tracejada no gráfico com o pedal (verificado: aviso de status e tentativa com fantasma; a linha em si ainda não foi inspecionada visualmente).
 - [ ] Fantasma só aparece em exercícios de desenho fixo. Decidir se vale mostrar o fantasma de sorteados comparando pelo mesmo alvo.

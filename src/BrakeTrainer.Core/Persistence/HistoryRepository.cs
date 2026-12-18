@@ -23,7 +23,8 @@ public sealed record AttemptRecord(
     double? ResponseSeconds,
     double? InsideTolerancePct,
     IReadOnlyList<IndicatorScore> Indicators,
-    IReadOnlyList<string> Tips);
+    IReadOnlyList<string> Tips,
+    string Mode = "treino");
 
 /// <summary>Pressão de uma tentativa passada, usada como fantasma no gráfico.</summary>
 public sealed record GhostAttempt(double Score, IReadOnlyList<(double T, double Pressure)> Samples);
@@ -79,12 +80,12 @@ public sealed class HistoryRepository
             ("$i", ex.Id), ("$n", ex.Name), ("$c", ex.Category), ("$d", ex.Difficulty));
     }
 
-    public long StartSession(long userId, long? deviceId, long? calibrationId, string? exerciseId, string trainingName, DateTime when)
+    public long StartSession(long userId, long? deviceId, long? calibrationId, string? exerciseId, string trainingName, DateTime when, string modo = "treino")
     {
-        _db.Execute(@"INSERT INTO sessoes (usuario_id, dispositivo_id, calibracao_id, exercicio_id, nome_treino, iniciado_em)
-                      VALUES ($u, $d, $cal, $e, $n, $w);",
+        _db.Execute(@"INSERT INTO sessoes (usuario_id, dispositivo_id, calibracao_id, exercicio_id, nome_treino, iniciado_em, modo)
+                      VALUES ($u, $d, $cal, $e, $n, $w, $m);",
             ("$u", userId), ("$d", deviceId), ("$cal", calibrationId), ("$e", exerciseId),
-            ("$n", trainingName), ("$w", when.ToString(TimeFormat)));
+            ("$n", trainingName), ("$w", when.ToString(TimeFormat)), ("$m", modo));
         return (long)_db.Scalar("SELECT last_insert_rowid();")!;
     }
 
@@ -197,7 +198,7 @@ public sealed class HistoryRepository
         using var cmd = _db.Connection.CreateCommand();
         cmd.CommandText = $@"
             SELECT t.id, t.criado_em, s.nome_treino, s.exercicio_id, COALESCE(d.nome, '—'),
-                   t.nota, t.erro_medio, t.desvio, t.resposta_s, t.tempo_dentro_pct, t.indicadores, t.dicas
+                   t.nota, t.erro_medio, t.desvio, t.resposta_s, t.tempo_dentro_pct, t.indicadores, t.dicas, s.modo
             FROM tentativas t
             JOIN sessoes s ON s.id = t.sessao_id
             LEFT JOIN dispositivos d ON d.id = s.dispositivo_id
@@ -221,7 +222,8 @@ public sealed class HistoryRepository
                 ResponseSeconds: r.IsDBNull(8) ? null : r.GetDouble(8),
                 InsideTolerancePct: r.IsDBNull(9) ? null : r.GetDouble(9),
                 Indicators: JsonSerializer.Deserialize<List<IndicatorScore>>(r.GetString(10), Json) ?? [],
-                Tips: JsonSerializer.Deserialize<List<string>>(r.GetString(11), Json) ?? []));
+                Tips: JsonSerializer.Deserialize<List<string>>(r.GetString(11), Json) ?? [],
+                Mode: r.GetString(12)));
         }
 
         return list;

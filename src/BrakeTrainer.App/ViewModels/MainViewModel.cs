@@ -84,6 +84,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private ExerciseOverridesStore? _overridesStore;
     private SpeechCueSpeaker? _speaker;
     private List<Point> _ghostPts = new();
+    private bool _sessionProva;
+    /// <summary>Treinador de voz ativo. Em modo prova fica nulo: nenhum aviso é falado.</summary>
+    private CoachEngine? ActiveCoach => _sessionProva ? null : _coach;
     private string _ghostNote = string.Empty;
     private TonePlayer? _tone;
     private CoachEngine? _coach;
@@ -169,6 +172,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isCountingDown;
 
     [ObservableProperty] private bool _barInside = true;
+
+    [ObservableProperty] private bool _provaMode;
+
+    [ObservableProperty] private bool _provaActive;
+
+    [ObservableProperty] private string _provaTimerText = string.Empty;
 
     [ObservableProperty] private bool _signalVisible;
 
@@ -865,14 +874,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     2 => CoachCue.Contagem2,
                     _ => CoachCue.Contagem1,
                 };
-                _coach?.SpeakNow(cue);
+                ActiveCoach?.SpeakNow(cue);
             }
 
             return;
         }
 
         IsCountingDown = false;
-        _coach?.SpeakNow(CoachCue.Comece);
+        ActiveCoach?.SpeakNow(CoachCue.Comece);
         BeginAttempt();
     }
 
@@ -880,6 +889,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void StartDbSession(TrainingOption option)
     {
         _sessionDbId = 0;
+        _sessionProva = ProvaMode && option.Exercise is not null;
+        ProvaActive = _sessionProva;
         if (_repo is null || SelectedDevice is null)
         {
             return;
@@ -895,7 +906,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 _repo.EnsureExercise(ex);
             }
 
-            _sessionDbId = _repo.StartSession(_userDbId, deviceId, calId, option.Exercise?.Id, option.Exercise?.Name ?? option.Name, DateTime.Now);
+            _sessionDbId = _repo.StartSession(_userDbId, deviceId, calId, option.Exercise?.Id, option.Exercise?.Name ?? option.Name, DateTime.Now, _sessionProva ? "prova" : "treino");
         }
         catch (Exception ex)
         {
@@ -934,10 +945,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _userPts = new List<Point>();
         _errorPts = new List<Point>();
         _refPts = SampleCurve(curve);
-        _coach?.Reset();
+        ActiveCoach?.Reset();
         IsResting = false;
         IsRecording = true;
-        _tone?.Update(PitchMapper.ReferenceHz, AudioTone);
+        _tone?.Update(PitchMapper.ReferenceHz, AudioTone && !_sessionProva);
+        ProvaTimerText = _sessionProva ? $"Cronômetro: 0,0 s / {curve.Duration:0} s" : string.Empty;
         LoadGhost();
         IsPaused = false;
         CanExport = false;
@@ -949,7 +961,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ? $"Treino em andamento: {curve.Name}."
             : $"Tentativa {number} de {total} em andamento: {curve.Name}.";
         Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts);
-        SetStatus($"Tentativa {number} iniciada. Pise seguindo a curva azul.{_ghostNote}");
+        string provaNote = _sessionProva ? " Modo prova: sem avisos, cores nem fantasma; o cronômetro aparece acima." : string.Empty;
+        SetStatus($"Tentativa {number} iniciada. Pise seguindo a curva azul.{_ghostNote}{provaNote}");
     }
 
     [RelayCommand]
@@ -1014,7 +1027,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsResting = false;
         IsCountingDown = false;
         EndSession();
-        _coach?.SpeakNow(CoachCue.Finalizado);
+        ActiveCoach?.SpeakNow(CoachCue.Finalizado);
     }
 
     private void EndSession()
@@ -1092,22 +1105,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 _signalFired = true;
                 SignalActive = true;
                 SignalText = "FREIE!";
-                _coach?.SpeakNow(CoachCue.Sinal);
+                ActiveCoach?.SpeakNow(CoachCue.Sinal);
             }
 
-            _coach?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
+            ActiveCoach?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
             if (globalIndex % PlotDecimation != 0)
             {
                 continue;
             }
 
-            _userPts.Add(new Point(t, pct));
+            if (!_sessionProva) _userPts.Add(new Point(t, pct));
+            if (_sessionProva) ProvaTimerText = $"Cronômetro: {t:0.0} s / {_recCurve.Duration:0} s";
             changed = true;
 
             DeviationZone zone = Deviation.Classify(pct, reference, _recTolerance);
             if (zone != DeviationZone.Inside)
             {
-                _errorPts.Add(new Point(t, pct));
+                if (!_sessionProva) _errorPts.Add(new Point(t, pct));
             }
 
             ShowDeviation(pct, reference, zone);
@@ -1133,7 +1147,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _ghostPts = new List<Point>();
         _ghostNote = string.Empty;
-        if (_repo is null || _recEx is null || _recEx.IsRandom || _recEx.IsReaction)
+        if (_sessionProva || _repo is null || _recEx is null || _recEx.IsRandom || _recEx.IsReaction)
         {
             return;
         }
@@ -1161,6 +1175,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ShowDeviation(double pct, double reference, DeviationZone zone)
     {
         double diff = pct - reference;
+        if (_sessionProva)
+        {
+            // Prova: nenhum feedback de pressão. Só a curva de referência fica visível.
+            _tone?.Silence();
+            DeviationText = "Modo prova: siga a curva azul.";
+            DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
+            return;
+        }
         BarInside = zone == DeviationZone.Inside;
         _tone?.Update(PitchMapper.FrequencyHz(pct, reference, _recTolerance), AudioTone && IsRecording && !IsPaused);
         string resource = zone == DeviationZone.Inside ? "AccentBrush" : "AlertBrush";
@@ -1200,7 +1222,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ? "Treino encerrado sem amostras."
                 : $"Erro médio: {summary.MeanAbsoluteError:0.0} pp · Tempo dentro de ±{_recTolerance:0} pp: {summary.PercentInsideTolerance:0}% · {summary.Samples} amostras";
             EndSession();
-            _coach?.SpeakNow(CoachCue.Finalizado);
+            ActiveCoach?.SpeakNow(CoachCue.Finalizado);
             SetStatus("Treino concluído. Exporte o CSV se quiser analisar.");
             return;
         }
@@ -1259,18 +1281,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void AnnounceAttemptEnd(bool isRecord, double? total, bool last)
     {
-        if (_coach is null) return;
+        if (ActiveCoach is null) return;
         if (isRecord)
         {
-            _coach.SpeakNow(CoachCue.NovoRecorde);
+            ActiveCoach.SpeakNow(CoachCue.NovoRecorde);
         }
         else if (last)
         {
-            _coach.SpeakNow(CoachCue.Finalizado);
+            ActiveCoach.SpeakNow(CoachCue.Finalizado);
         }
         else if (total is double t && t >= 90)
         {
-            _coach.SpeakNow(CoachCue.Excelente);
+            ActiveCoach.SpeakNow(CoachCue.Excelente);
         }
     }
 
@@ -1389,7 +1411,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             History.Clear();
             foreach (AttemptRecord a in _repo.ListAttempts(CurrentHistoryFilter()))
             {
-                History.Add(new AttemptRow(a.When, a.ExerciseName, a.Pedal, a.Score, FormatIndicators(a.Indicators)));
+                string nome = a.Mode == "prova" ? a.ExerciseName + " · prova" : a.ExerciseName;
+                History.Add(new AttemptRow(a.When, nome, a.Pedal, a.Score, FormatIndicators(a.Indicators)));
             }
 
             HistoryStatus = $"{History.Count} tentativa(s) no filtro.";
