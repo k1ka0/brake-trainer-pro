@@ -25,7 +25,7 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - [ ] Comparar duas tentativas (curvas de sessões diferentes) e rever uma tentativa completa no gráfico.
 - [ ] Ainda não há tela de comparação de exercícios equivalentes além dos recordes.
 - [ ] Tentativas de teste feitas com o modo demo foram apagadas do banco antes de começar.
-- [ ] Backup automático do banco ainda não existe; o arquivo fica em %LOCALAPPDATA%\BrakeTrainerProrake-trainer.db.
+- [ ] Backup automático do banco ainda não existe; o arquivo fica em %LOCALAPPDATA%\BrakeTrainerPro\brake-trainer.db.
 
 ## Interface (Fase 5, pendente de uso real)
 - [ ] Revisar o visual das 7 páginas com o pedal conectado. Até aqui, a verificação foi navegação automática (todas as páginas abrem), não revisão visual.
