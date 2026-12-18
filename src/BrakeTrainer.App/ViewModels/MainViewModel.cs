@@ -83,6 +83,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private Dictionary<string, ExerciseOverride> _overrides = new();
     private ExerciseOverridesStore? _overridesStore;
     private SpeechCueSpeaker? _speaker;
+    private TonePlayer? _tone;
     private CoachEngine? _coach;
     private long _countdownEndTicks;
     private int _countdownShown;
@@ -193,6 +194,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _audioDiscreet;
 
+    [ObservableProperty] private bool _audioTone = true;
+
     [ObservableProperty] private string? _selectedAudioVoice;
 
     public ObservableCollection<string> AudioVoices { get; } = new();
@@ -281,10 +284,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
 
             _speaker.SetVolume((int)AudioVolume);
+            _tone = new TonePlayer();
+            _tone.SetVolume((int)AudioVolume);
         }
         catch (Exception ex)
         {
             _speaker = null;
+            _tone = null;
             SetStatus($"Áudio indisponível: {ex.Message}", isError: true);
         }
 
@@ -312,7 +318,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 AudioEnabled,
                 (int)AudioVolume,
                 SelectedAudioVoice,
-                AudioDiscreet));
+                AudioDiscreet,
+                AudioTone));
         }
         catch (IOException ex)
         {
@@ -324,7 +331,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnAudioDiscreetChanged(bool value) { RebuildCoach(); SaveSettings(); }
 
-    partial void OnAudioVolumeChanged(double value) { _speaker?.SetVolume((int)value); SaveSettings(); }
+    partial void OnAudioToneChanged(bool value) { if (!value) _tone?.Silence(); SaveSettings(); }
+
+    partial void OnAudioVolumeChanged(double value) { _speaker?.SetVolume((int)value); _tone?.SetVolume((int)value); SaveSettings(); }
 
     partial void OnSelectedAudioVoiceChanged(string? value) { _speaker?.SetVoice(value); SaveSettings(); }
 
@@ -375,6 +384,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         AudioEnabled = settings.AudioEnabled;
         AudioVolume = settings.AudioVolume;
         AudioDiscreet = settings.AudioDiscreet;
+        AudioTone = settings.AudioTone;
         SelectedAudioVoice = settings.AudioVoice;
         _loadingSettings = false;
         InitAudio();
@@ -925,6 +935,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _coach?.Reset();
         IsResting = false;
         IsRecording = true;
+        _tone?.Update(PitchMapper.ReferenceHz, AudioTone);
         IsPaused = false;
         CanExport = false;
         DeviationText = "Acompanhe a curva.";
@@ -941,6 +952,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void TogglePause()
     {
+        _tone?.Silence();
         if (_recording is null || !IsRecording)
         {
             return;
@@ -986,6 +998,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (IsRecording)
         {
             _recording?.Stop();
+            _tone?.Silence();
             IsRecording = false;
             IsPaused = false;
             SetStatus("Treino finalizado. A tentativa em andamento foi descartada.");
@@ -1120,6 +1133,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         double diff = pct - reference;
         BarInside = zone == DeviationZone.Inside;
+        _tone?.Update(PitchMapper.FrequencyHz(pct, reference, _recTolerance), AudioTone && IsRecording && !IsPaused);
         string resource = zone == DeviationZone.Inside ? "AccentBrush" : "AlertBrush";
         DeviationBrush = (Brush)System.Windows.Application.Current.Resources[resource];
         DeviationText = zone switch
@@ -1141,6 +1155,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsRecording = false;
         IsPaused = false;
         CanExport = true;
+        _tone?.Silence();
         AxisCalibration cal = _recCal;
         ReferenceCurve curve = _recCurve;
         List<(double T, int Raw)> all = _recording.ReadFrom(0);

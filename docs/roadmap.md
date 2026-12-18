@@ -21,3 +21,11 @@ Cada fase só avança com os critérios de aceite cumpridos.
 - Os eixos de tipo de sensor (potenciômetro e célula de carga) entram na Fase 1, não depois, porque o usuário usa célula de carga.
 - A ordem de "detecção" e "calibração" fica na Fase 1, conforme o comando inicial (arquivo 1).
 - Os "diferenciais futuros" ficam fora do MVP.
+
+
+## Próximas melhorias (ordem combinada com o usuário)
+1. Tom de pressão para treinar de olhos fechados (feito: código e testes; falta ouvir com o pedal).
+2. Fantasma: sobrepor a melhor tentativa do exercício no gráfico.
+3. Modo prova: sem avisos, sem dicas, com cronômetro.
+4. Diagnóstico com dica de causa após cada tentativa.
+5. Trechos de pista extraídos de telemetria de simulador (depende de escolher o jogo e verificar as condições de uso).

@@ -17,6 +17,7 @@
                     <TextBlock Text="Avisos durante o treino: contagem, 'aumente', 'reduza', 'mantenha', 'excelente' e novo recorde. Não falam a cada amostra."
                                TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
                     <CheckBox Content="Ativar avisos de voz" IsChecked="{Binding AudioEnabled}"/>
+                    <CheckBox Content="Tom de pressão (sobe acima do alvo, desce abaixo, fica neutro dentro da faixa)" IsChecked="{Binding AudioTone}"/>
                     <CheckBox Content="Modo discreto (só avisa quando o desvio persiste por 2 s)" IsChecked="{Binding AudioDiscreet}"/>
                     <TextBlock Text="Volume" Margin="0,8,0,0"/>
                     <Slider Minimum="0" Maximum="100" Value="{Binding AudioVolume}" TickFrequency="10" Width="320" HorizontalAlignment="Left"/>

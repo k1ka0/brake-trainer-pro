@@ -8,7 +8,8 @@ public sealed record AppSettings(
     bool AudioEnabled = true,
     int AudioVolume = 80,
     string? AudioVoice = null,
-    bool AudioDiscreet = false);
+    bool AudioDiscreet = false,
+    bool AudioTone = true);
 
 /// <summary>Salva e carrega as preferências em JSON. Arquivo inválido vira configuração padrão, sem apagar nada.</summary>
 public sealed class AppSettingsStore

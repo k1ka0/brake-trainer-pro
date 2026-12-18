@@ -20,6 +20,11 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Tom de pressão (opção 1 da lista de melhorias, pendente de uso real)
+- [ ] Ouvir o tom com o pedal: confirmar se 0,25 semitom por ponto é perceptível e se o volume padrão incomoda.
+- [ ] Verificar se o tom e a voz não se atrapalham durante a tentativa.
+- [ ] Tom não é tocado durante a contagem regressiva nem no descanso (silêncio).
+
 ## Exercícios (20 da especificação, pendente de uso real)
 - [ ] Testar os exercícios de reação (16 a 20) com o pedal: sinal, falso início e barra de cor.
 - [ ] Testar a barra verde/vermelha durante uma tentativa com o pedal.

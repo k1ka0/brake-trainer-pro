@@ -19,6 +19,7 @@
 | D16 | Amostras guardadas a 100 Hz (não 1 kHz) | Dá detalhe suficiente para revisar a curva e cabe em disco: ~500 amostras por tentativa de 5 s. |
 | D17 | Voz pelo System.Speech (motor do Windows), com vozes pt-BR instaladas preferidas. Os avisos são frases fixas em pt-BR, não arquivos de áudio. | Não depende de arquivos de som nem de internet. Frases fixas são fáceis de trocar. |
 | D18 | Motor de avisos decide quando falar (estabilidade de 0,4 s, cooldown de 3 s por aviso, 1 s entre quaisquer avisos; modo discreto exige 2 s) | Evita falar a cada amostra e evita repetir a mesma correção. |
+| D19 | Tom de pressão via NAudio (WaveOut + SignalGenerator senoidal). Altura pelo PitchMapper: 440 Hz dentro da tolerância, 0,25 semitom por ponto percentual além dela, limite de uma oitava. | Permite treinar de olhos fechados. Regra de altura fica no Core e é testada; o áudio só executa. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)
