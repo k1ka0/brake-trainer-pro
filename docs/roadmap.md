@@ -10,7 +10,7 @@ Cada fase só avança com os critérios de aceite cumpridos.
 | 3 | Primeiro exercício (pressão fixa 60%) e motor de pontuação 0-100 com fórmulas em `pontuacao.md` | **Código pronto e testado (57 testes). Uso com pedal real pendente.** |
 | 4 | Motor de exercícios por JSON (tipos pressão fixa e curva), repetições, descanso, pausar/reiniciar/finalizar, resultado por tentativa | **Motor pronto e testado (65 testes). Os 20 exercícios serão criados depois, pelo usuário, no formato JSON.** |
 | 5 | Interface completa: Painel, Biblioteca, Treino, Resultados, Histórico, Dispositivos, Configurações | **Pronta e navegável (67 testes; todas as páginas abrem sem erro na automação). Uso com pedal real pendente.** |
-| 6 | SQLite: histórico, recordes, evolução, exportação CSV, migrações | Planejada |
+| 6 | SQLite: histórico, recordes, exportação CSV, migrações, gravação automática | **Pronta: 75 testes; teste ponta a ponta com o modo demo gravou sessão e tentativas no banco.** Gráfico de evolução e comparação de tentativas ficaram pendentes (ver pendências). |
 | 7 | Áudio e feedback sonoro | Planejada |
 | 8 | Modo carreira, metas, conquistas, desafios | Planejada |
 | 9 | Suíte de testes de hardware e de desempenho com pedais de várias marcas | Planejada |

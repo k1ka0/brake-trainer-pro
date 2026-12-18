@@ -1,10 +1,47 @@
 <UserControl x:Class="BrakeTrainer.App.Pages.HistoryPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
             <TextBlock Text="Histórico" FontSize="26" FontWeight="SemiBold"/>
-            <TextBlock Text="Tentativas desta sessão do app. O histórico gravado em banco de dados chega na Fase 6."
+            <TextBlock Text="Todas as tentativas gravadas no banco local. Cada tentativa é salva assim que termina."
                        Foreground="{StaticResource MutedBrush}"/>
         </StackPanel>
+
+        <Border Style="{StaticResource Panel}" DockPanel.Dock="Top" Margin="0,0,0,12">
+            <StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Text="Exercício:" VerticalAlignment="Center" Margin="0,0,8,8"/>
+                    <ComboBox Width="300" ItemsSource="{Binding HistoryExercises}" SelectedItem="{Binding SelectedHistoryExercise}"
+                              DisplayMemberPath="Label"/>
+                    <TextBlock Text="Período:" VerticalAlignment="Center" Margin="8,0,8,8"/>
+                    <ComboBox Width="180" ItemsSource="{Binding HistoryPeriods}" SelectedItem="{Binding SelectedHistoryPeriod}"
+                              DisplayMemberPath="Label"/>
+                    <Button Content="Exportar CSV" Command="{Binding ExportHistoryCommand}"/>
+                    <Button Content="Apagar filtrado" Command="{Binding DeleteHistoryCommand}"/>
+                </WrapPanel>
+                <TextBlock Text="{Binding HistoryStatus}" Foreground="{StaticResource MutedBrush}" FontSize="11"/>
+            </StackPanel>
+        </Border>
+
+        <Border Style="{StaticResource Panel}" DockPanel.Dock="Top" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Style="{StaticResource SectionTitle}" Text="RECORDES PESSOAIS (MELHOR NOTA POR EXERCÍCIO)"/>
+                <ItemsControl ItemsSource="{Binding Records}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="340"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Exercise}" TextWrapping="Wrap"/>
+                                <TextBlock Grid.Column="1" Text="{Binding Best}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold"/>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+
         <Border Style="{StaticResource Panel}" Padding="0">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding History}">

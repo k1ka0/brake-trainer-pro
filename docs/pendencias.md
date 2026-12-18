@@ -20,6 +20,13 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Histórico e banco (Fase 6, pendente de uso real)
+- [ ] Gráfico de evolução das notas ao longo do tempo (requisito 'Gráfico de desempenho' da Etapa 6). Hoje o histórico mostra lista, recordes e últimas notas.
+- [ ] Comparar duas tentativas (curvas de sessões diferentes) e rever uma tentativa completa no gráfico.
+- [ ] Ainda não há tela de comparação de exercícios equivalentes além dos recordes.
+- [ ] Tentativas de teste feitas com o modo demo foram apagadas do banco antes de começar.
+- [ ] Backup automático do banco ainda não existe; o arquivo fica em %LOCALAPPDATA%\BrakeTrainerProrake-trainer.db.
+
 ## Interface (Fase 5, pendente de uso real)
 - [ ] Revisar o visual das 7 páginas com o pedal conectado. Até aqui, a verificação foi navegação automática (todas as páginas abrem), não revisão visual.
 - [ ] Histórico só guarda a sessão atual do app. Persistência em banco chega na Fase 6.

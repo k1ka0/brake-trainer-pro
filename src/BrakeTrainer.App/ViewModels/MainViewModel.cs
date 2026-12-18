@@ -7,6 +7,7 @@ using System.Windows.Media;
 using BrakeTrainer.Core.Calibration;
 using BrakeTrainer.Core.Input;
 using BrakeTrainer.Core.Profiles;
+using BrakeTrainer.Core.Persistence;
 using BrakeTrainer.Core.Recording;
 using BrakeTrainer.Core.Training;
 using BrakeTrainer.App.Controls;
@@ -66,6 +67,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly AppSettingsStore _settingsStore = new(System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BrakeTrainerPro", "settings.json"));
     private bool _loadingSettings;
+    private BrakeDatabase? _db;
+    private HistoryRepository? _repo;
+    private long _userDbId;
+    private long _sessionDbId;
+    private bool _suppressHistoryFilter;
     private List<Point> _userPts = new();
     private List<Point> _errorPts = new();
     private int _recIndex;
@@ -157,6 +163,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _recentScoresText = "Nenhuma tentativa ainda";
 
+    [ObservableProperty] private FilterOption? _selectedHistoryExercise;
+
+    [ObservableProperty] private FilterOption? _selectedHistoryPeriod;
+
+    [ObservableProperty] private string _historyStatus = string.Empty;
+
+    public ObservableCollection<FilterOption> HistoryExercises { get; } = new();
+
+    public ObservableCollection<FilterOption> HistoryPeriods { get; } = new()
+    {
+        new FilterOption(null, "Todo o período"),
+        new FilterOption("7", "Últimos 7 dias"),
+        new FilterOption("30", "Últimos 30 dias"),
+    };
+
+    public ObservableCollection<RecordRow> Records { get; } = new();
+
     public ObservableCollection<AttemptRow> History { get; } = new();
 
     partial void OnUserNameChanged(string value)
@@ -169,6 +192,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             _settingsStore.Save(new AppSettings(value.Trim()));
+            if (_repo is not null)
+            {
+                _userDbId = _repo.EnsureUser(value.Trim());
+            }
         }
         catch (IOException ex)
         {
@@ -214,6 +241,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _loadingSettings = true;
         UserName = _settingsStore.Load().UserName;
         _loadingSettings = false;
+        OpenDatabase();
         LoadExercises();
 
         if (_profiles.LoadWarning is { } warning)
@@ -243,7 +271,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             string dir = Path.Combine(AppContext.BaseDirectory, "Exercises");
             foreach (ExerciseDefinition ex in ExerciseLoader.LoadDirectory(dir))
             {
-                TrainingOptions.Add(new TrainingOption($"{ex.Name} ({ex.DurationSeconds:0} s)", ex.ToReferenceCurve(), ex));
+                TrainingOptions.Add(new TrainingOption($"{ex.Name} ({ex.TotalSeconds:0} s)", ex.ToReferenceCurve(), ex));
             }
         }
         catch (InvalidDataException ex)
@@ -498,7 +526,35 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ScoreText = string.Empty;
         IndicatorsText = string.Empty;
         TipsText = string.Empty;
+        StartDbSession(option);
         BeginAttempt();
+    }
+
+    /// <summary>Cria a sessão no banco antes da primeira tentativa. Falha aqui não impede o treino.</summary>
+    private void StartDbSession(TrainingOption option)
+    {
+        _sessionDbId = 0;
+        if (_repo is null || SelectedDevice is null)
+        {
+            return;
+        }
+
+        try
+        {
+            long deviceId = _repo.EnsureDevice(SelectedDevice.Id, SelectedDevice.Name, SelectedDevice.VendorId, SelectedDevice.ProductId);
+            AxisCalibration? cal = CurrentCalibrationOrNull();
+            long? calId = cal is null ? null : _repo.SaveCalibration(deviceId, CurrentKind, cal);
+            if (option.Exercise is { } ex)
+            {
+                _repo.EnsureExercise(ex);
+            }
+
+            _sessionDbId = _repo.StartSession(_userDbId, deviceId, calId, option.Exercise?.Id, option.Exercise?.Name ?? option.Name, DateTime.Now);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Sessão não gravada no histórico: {ex.Message}", isError: true);
+        }
     }
 
     /// <summary>Começa a gravação de uma tentativa com a configuração atual.</summary>
@@ -729,7 +785,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (_session is null)
         {
-            // Curva livre: uma tentativa, sem nota.
+            // Curva livre: uma tentativa, sem nota. Ainda assim fica registrada no histórico.
+            SaveAttemptDb(1, null, all.Select(s => (s.T, cal.Percent(s.Raw), curve.ValueAt(s.T))).ToList());
             TrialSummary summary = TrialSummaryCalculator.Summarize(
                 pct.Select(p => (p.Item2, curve.ValueAt(p.T))), _recTolerance);
             TrialText = summary.Samples == 0
@@ -742,7 +799,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         AttemptResult result = _session.Record(pct);
         ShowScore(result.Score);
-        AddHistory(result, _recEx!);
+        var withRef = all.Select(s => (s.T, cal.Percent(s.Raw), curve.ValueAt(s.T))).ToList();
+        if (!SaveAttemptDb(result.Number, result.Score, withRef))
+        {
+            AddHistory(result, _recEx!);
+        }
         TrialText = _session.Summary();
 
         if (_session.HasRemainingAttempts)
@@ -779,6 +840,192 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         BeginAttempt();
     }
 
+    private bool SaveAttemptDb(int number, ScoreResult? score, IReadOnlyList<(double T, double Pressure, double Reference)> samples)
+    {
+        if (_repo is null || _sessionDbId == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            _repo.SaveAttempt(_sessionDbId, number, score, samples, DateTime.Now);
+            ReloadHistory();
+            return true;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Tentativa não gravada no histórico: {ex.Message}", isError: true);
+            return false;
+        }
+    }
+
+    private void OpenDatabase()
+    {
+        try
+        {
+            string path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BrakeTrainerPro", "brake-trainer.db");
+            _db = BrakeDatabase.Open(path);
+            _repo = new HistoryRepository(_db);
+            _userDbId = _repo.EnsureUser(UserName);
+            ReloadHistory();
+        }
+        catch (Exception ex)
+        {
+            _repo = null;
+            SetStatus($"Histórico indisponível: {ex.Message}. As tentativas não serão salvas.", isError: true);
+        }
+    }
+
+    /// <summary>Relê o banco: lista filtrada, filtro de exercícios, recordes e painel.</summary>
+    private void ReloadHistory()
+    {
+        if (_repo is null)
+        {
+            RefreshDashboard();
+            return;
+        }
+
+        RefreshExerciseFilter();
+        ApplyHistoryFilter();
+        RefreshRecords();
+        RefreshDashboard();
+    }
+
+    private void RefreshExerciseFilter()
+    {
+        if (_repo is null) return;
+        _suppressHistoryFilter = true;
+        string? keep = SelectedHistoryExercise?.Id;
+        HistoryExercises.Clear();
+        HistoryExercises.Add(new FilterOption(null, "Todos os exercícios"));
+        foreach ((string id, string name) in _repo.ExerciseOptions())
+        {
+            HistoryExercises.Add(new FilterOption(id, name));
+        }
+
+        SelectedHistoryExercise = HistoryExercises.FirstOrDefault(o => o.Id == keep) ?? HistoryExercises[0];
+        SelectedHistoryPeriod ??= HistoryPeriods[0];
+        _suppressHistoryFilter = false;
+    }
+
+    partial void OnSelectedHistoryExerciseChanged(FilterOption? value)
+    {
+        if (!_suppressHistoryFilter) ApplyHistoryFilter();
+    }
+
+    partial void OnSelectedHistoryPeriodChanged(FilterOption? value)
+    {
+        if (!_suppressHistoryFilter) ApplyHistoryFilter();
+    }
+
+    private HistoryFilter CurrentHistoryFilter()
+    {
+        DateTime? from = int.TryParse(SelectedHistoryPeriod?.Id, out int days)
+            ? DateTime.Now.AddDays(-days)
+            : null;
+        return new HistoryFilter(SelectedHistoryExercise?.Id, from);
+    }
+
+    [RelayCommand]
+    private void ApplyHistoryFilter()
+    {
+        if (_repo is null)
+        {
+            return;
+        }
+
+        try
+        {
+            History.Clear();
+            foreach (AttemptRecord a in _repo.ListAttempts(CurrentHistoryFilter()))
+            {
+                History.Add(new AttemptRow(a.When, a.ExerciseName, a.Pedal, a.Score, FormatIndicators(a.Indicators)));
+            }
+
+            HistoryStatus = $"{History.Count} tentativa(s) no filtro.";
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Não foi possível carregar o histórico: {ex.Message}", isError: true);
+        }
+    }
+
+    private void RefreshRecords()
+    {
+        Records.Clear();
+        if (_repo is null) return;
+        foreach (PersonalBest pb in _repo.PersonalBests())
+        {
+            Records.Add(new RecordRow(pb.ExerciseName, $"{pb.BestScore:0}/100 · {pb.Attempts} tentativa(s)"));
+        }
+    }
+
+    [RelayCommand]
+    private void ExportHistory()
+    {
+        if (_repo is null)
+        {
+            SetStatus("Histórico indisponível para exportar.", isError: true);
+            return;
+        }
+
+        try
+        {
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BrakeTrainerPro", "exports");
+            Directory.CreateDirectory(dir);
+            string file = Path.Combine(dir, $"historico-{DateTime.Now:yyyyMMdd-HHmmss}.csv");
+            File.WriteAllText(file, HistoryExport.ToCsv(_repo.ListAttempts(CurrentHistoryFilter())), new UTF8Encoding(true));
+            SetStatus($"Histórico exportado: {file}");
+        }
+        catch (IOException ex)
+        {
+            SetStatus($"Não foi possível exportar: {ex.Message}", isError: true);
+        }
+    }
+
+    [RelayCommand]
+    private void DeleteHistory()
+    {
+        if (_repo is null)
+        {
+            return;
+        }
+
+        HistoryFilter filter = CurrentHistoryFilter();
+        string escopo = filter.ExerciseId is null && filter.From is null
+            ? "todo o histórico"
+            : "o histórico do filtro selecionado";
+        var answer = System.Windows.MessageBox.Show(
+            $"Apagar {escopo}? Esta ação não pode ser desfeita.",
+            "Confirmar exclusão",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        try
+        {
+            int removed = _repo.DeleteAttempts(filter);
+            ReloadHistory();
+            SetStatus($"{removed} tentativa(s) apagada(s).");
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Não foi possível apagar: {ex.Message}", isError: true);
+        }
+    }
+
+    private static string FormatIndicators(IReadOnlyList<IndicatorScore> indicators) =>
+        string.Join(" · ", indicators.Select(i =>
+            $"{i.Label} {(i.Score is double sc ? (sc * 100).ToString("0") : "n/d")}"));
+
     private void AddHistory(AttemptResult result, ExerciseDefinition ex)
     {
         string indicators = string.Join(" · ", result.Score.Indicators.Select(i =>
@@ -792,15 +1039,30 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RefreshDashboard();
     }
 
-    /// <summary>Atualiza os números do painel a partir do histórico da sessão.</summary>
+    /// <summary>Atualiza os números do painel: do banco quando disponível, senão da lista em memória.</summary>
     private void RefreshDashboard()
     {
-        var scores = History.Where(h => h.Score is not null).Select(h => h.Score!.Value).ToList();
-        LastScoreText = scores.Count > 0 ? $"{scores[0]:0}/100" : "—";
-        AverageScoreText = scores.Count > 0 ? $"{scores.Average():0.0}/100" : "—";
-        TrainingCountText = $"{History.Count} tentativa(s)";
-        RecentScoresText = scores.Count > 0
-            ? string.Join(" · ", scores.Take(5).Reverse().Select(v => $"{v:0}"))
+        List<double?> scores;
+        int count;
+        if (_repo is not null)
+        {
+            IReadOnlyList<AttemptRecord> all = _repo.ListAttempts();
+            scores = all.Select(a => a.Score).ToList();
+            count = all.Count;
+        }
+        else
+        {
+            scores = History.Select(h => h.Score).ToList();
+            count = History.Count;
+        }
+
+        // Lista do mais recente para o mais antigo.
+        var pts = scores.Where(v => v is not null).Select(v => v!.Value).ToList();
+        LastScoreText = pts.Count > 0 ? $"{pts[0]:0}/100" : "—";
+        AverageScoreText = pts.Count > 0 ? $"{pts.Average():0.0}/100" : "—";
+        TrainingCountText = $"{count} tentativa(s)";
+        RecentScoresText = pts.Count > 0
+            ? string.Join(" · ", pts.Take(5).Reverse().Select(v => $"{v:0}"))
             : "Nenhuma tentativa ainda";
     }
 
@@ -1040,5 +1302,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         StopReader();
         _directInput?.Dispose();
+        _db?.Dispose();
     }
 }

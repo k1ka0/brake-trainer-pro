@@ -15,6 +15,8 @@
 | D12 | Gravação de treino no `Core` (`BrakeRecording`), alimentada pelo evento `SampleCaptured` na thread do leitor (~1 kHz) | Requisito 14 da Etapa 2: a captura não depende da frequência da tela. A tela lê só as amostras novas. |
 | D13 | Exercícios em JSON com dois tipos: `pressaoFixa` (alvo + janela de resposta) e `curva` (pontos de tempo e pressão). Novos exercícios não exigem mudança de código | Permite criar os 20 exercícios sem recompilar. Tipos de reação e trail braking entram como novos tipos quando forem necessários. |
 | D14 | Pausa grava a linha do tempo sem o tempo pausado; amostras pausadas são descartadas | Mantém a comparação com a curva correta depois de retomar. |
+| D15 | SQLite (Microsoft.Data.Sqlite) em modo WAL, com versão de esquema em PRAGMA user_version. Migrações só acrescentam itens novos. | Cada tentativa é confirmada na hora, então encerramentos inesperados perdem no máximo a tentativa em andamento. |
+| D16 | Amostras guardadas a 100 Hz (não 1 kHz) | Dá detalhe suficiente para revisar a curva e cabe em disco: ~500 amostras por tentativa de 5 s. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)
