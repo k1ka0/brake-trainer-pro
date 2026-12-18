@@ -13,7 +13,8 @@ public sealed record ChartSnapshot(
     IReadOnlyList<Point> User,
     IReadOnlyList<Point> Errors,
     IReadOnlyList<Point>? Ghost = null,
-    bool ReferenceHidden = false);
+    bool ReferenceHidden = false,
+    IReadOnlyList<IReadOnlyList<Point>>? Overlays = null);
 
 /// <summary>
 /// Gráfico de frenagem desenhado diretamente (sem biblioteca externa).
@@ -38,6 +39,7 @@ public sealed class BrakeChart : FrameworkElement
     {
         DashStyle = new DashStyle(new double[] { 4, 4 }, 0),
     });
+    private static readonly Pen OverlayPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x59, 0x7D, 0xD3, 0xFC)), 1));
     private static readonly Pen UserPen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88)), 2));
 
     private ChartSnapshot? _data;
@@ -95,6 +97,15 @@ public sealed class BrakeChart : FrameworkElement
 
             band.Freeze();
             dc.DrawGeometry(BandBrush, null, band);
+        }
+
+        // Consistência: as tentativas da sessão, sobrepostas e discretas
+        if (_data.Overlays is { } overlays)
+        {
+            foreach (var line in overlays)
+            {
+                if (line.Count > 1) DrawPolyline(dc, line.Select(p => ToScreen(p.X, p.Y)).ToList(), OverlayPen);
+            }
         }
 
         // Fantasma: sua melhor tentativa anterior, tracejada e discreta

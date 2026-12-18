@@ -53,8 +53,8 @@ public class PersistenceTests : IDisposable
     [Fact]
     public void Migracao_e_idempotente()
     {
-        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(2, db.SchemaVersion);
-        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(2, db.SchemaVersion);
+        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(3, db.SchemaVersion);
+        using (var db = BrakeDatabase.Open(_path)) Assert.Equal(3, db.SchemaVersion);
     }
 
     [Fact]
@@ -212,5 +212,16 @@ public class PersistenceTests : IDisposable
         var list = repo.ListAttempts();
         Assert.Equal("prova", list.Single(a => a.Score == 80).Mode);
         Assert.Equal("treino", list.Single(a => a.Score == 70).Mode);
+    }
+
+    [Fact]
+    public void Consistencia_fica_gravada_na_sessao()
+    {
+        using var db = BrakeDatabase.Open(_path);
+        var repo = new HistoryRepository(db);
+        long s = repo.StartSession(repo.EnsureUser("Kiko"), null, null, null, "Dez frenagens", DateTime.Now);
+        repo.SetSessionConsistency(s, 87.5);
+        Assert.Equal(87.5, repo.SessionConsistency(s)!.Value, 6);
+        Assert.Null(repo.SessionConsistency(s + 999));
     }
 }

@@ -87,6 +87,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private List<Point> _ghostPts = new();
     private bool _sessionProva;
     private bool _sessionMemoria;
+    private List<IReadOnlyList<(double T, double Pct)>> _sessionSamples = new();
     /// <summary>Tentativa sem feedback visual ou sonoro de pressão: prova, ou memória depois da repetição inicial.</summary>
     private bool _blindAttempt;
     /// <summary>Treinador de voz ativo. Em modo prova fica nulo: nenhum aviso é falado.</summary>
@@ -964,6 +965,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _sessionProva = ProvaMode && option.Exercise is not null;
         // Prova já esconde o feedback; memória só vale fora da prova.
         _sessionMemoria = !_sessionProva && MemoriaMode && option.Exercise is not null;
+        _sessionSamples = new List<IReadOnlyList<(double T, double Pct)>>();
         ProvaActive = _sessionProva;
         if (_repo is null || SelectedDevice is null)
         {
@@ -1246,6 +1248,42 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>
+    /// Fim das repetições: nota de consistência (exercícios de desenho fixo) e as curvas sobrepostas no gráfico.
+    /// </summary>
+    private void ShowConsistency()
+    {
+        if (_recEx is null || _recEx.IsRandom || _recEx.IsReaction || _recCurve is null)
+        {
+            return;
+        }
+
+        ConsistencyResult? cons = ConsistencyScore.Compute(_sessionSamples, _recCurve.Duration);
+        if (cons is null)
+        {
+            return;
+        }
+
+        var overlays = _sessionSamples
+            .Select(a => (IReadOnlyList<Point>)a.Select(p => new Point(p.T, p.Pct)).ToList())
+            .ToList();
+        Chart = new ChartSnapshot(_recCurve.Duration, _recTolerance, _refPts, new List<Point>(), new List<Point>(),
+            null, false, overlays);
+        if (_sessionDbId != 0 && _repo is not null)
+        {
+            try
+            {
+                _repo.SetSessionConsistency(_sessionDbId, cons.Grade);
+            }
+            catch (Exception ex)
+            {
+                SetStatus($"Consistência não gravada: {ex.Message}", isError: true);
+            }
+        }
+
+        TrialText = $"Consistência: {cons.Grade:0}/100 (desvio médio de {cons.MeanRmsPp:0.0} pp entre as {_sessionSamples.Count} tentativas).";
+    }
+
     /// <summary>Sentido da referência em torno de t: +1 sobe, −1 desce, 0 estável (limiar 1 pp em 0,5 s).</summary>
     private static int ReferenceTrend(ReferenceCurve curve, double t)
     {
@@ -1311,6 +1349,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SignalVisible = false;
         AttemptResult result = _session.Record(pct, _recInstance ?? ExerciseInstantiator.Instantiate(_recEx!, 0));
         ShowScore(result.Score);
+        _sessionSamples.Add(pct);
         bool isRecord = IsNewRecord(_recEx!.Name, result.Score.Total);
         var withRef = all.Select(s => (s.T, cal.Percent(s.Raw), curve.ValueAt(s.T))).ToList();
         // Diagnóstico só em exercícios de desenho fixo ou sorteado; reação tem dica própria.
@@ -1343,6 +1382,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             AnnounceAttemptEnd(isRecord, result.Score.Total, last: true);
             EndSession();
+            ShowConsistency(); // depois de EndSession, que substitui o texto pelo resumo
             SetStatus("Sessão concluída. Veja as notas e exporte o CSV se quiser analisar.");
         }
     }

@@ -192,6 +192,12 @@ public sealed class HistoryRepository
     public long CountSamples(long attemptId) =>
         (long)_db.Scalar("SELECT COUNT(*) FROM amostras WHERE tentativa_id = $a;", ("$a", attemptId))!;
 
+    public double? SessionConsistency(long sessionId) =>
+        _db.Scalar("SELECT consistencia FROM sessoes WHERE id = $s;", ("$s", sessionId)) is double d ? d : null;
+
+    public void SetSessionConsistency(long sessionId, double grade) =>
+        _db.Execute("UPDATE sessoes SET consistencia = $g WHERE id = $s;", ("$g", grade), ("$s", sessionId));
+
     public IReadOnlyList<AttemptRecord> ListAttempts(HistoryFilter? filter = null)
     {
         var (where, pars) = BuildWhere(filter);

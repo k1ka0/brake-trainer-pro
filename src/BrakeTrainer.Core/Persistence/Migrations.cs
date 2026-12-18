@@ -73,5 +73,7 @@ internal static class Migrations
         """,
         // v2: modo da sessão (treino ou prova). Sessões antigas ficam como treino.
         "ALTER TABLE sessoes ADD COLUMN modo TEXT NOT NULL DEFAULT 'treino';",
+        // v3: consistência de repetições (nota de 0 a 100, sessões com 2 ou mais tentativas)
+        "ALTER TABLE sessoes ADD COLUMN consistencia REAL;",
     ];
 }
