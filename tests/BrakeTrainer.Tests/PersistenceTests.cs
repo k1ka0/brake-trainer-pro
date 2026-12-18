@@ -174,4 +174,27 @@ public class PersistenceTests : IDisposable
         Assert.Contains("\"Treino; com ponto e vírgula\";", lines[1]);
         Assert.Contains(";91,10;2,00;0,50;0,90;88,00", lines[1]);
     }
+
+    [Fact]
+    public void Fantasma_e_a_melhor_tentativa_do_exercicio()
+    {
+        using var db = BrakeDatabase.Open(_path);
+        var repo = new HistoryRepository(db);
+        long user = repo.EnsureUser("Kiko");
+        var ex = Pressao();
+        repo.EnsureExercise(ex);
+        long s = repo.StartSession(user, null, null, ex.Id, ex.Name, DateTime.Now);
+        Assert.Null(repo.BestAttempt(ex.Id));
+
+        repo.SaveAttempt(s, 1, Score(70), Samples(0.5), DateTime.Now);
+        repo.SaveAttempt(s, 2, Score(91), Samples(0.5), DateTime.Now);
+        repo.SaveAttempt(s, 3, Score(85), Samples(0.5), DateTime.Now);
+        repo.SaveAttempt(s, 4, null, Samples(0.5), DateTime.Now); // curva livre: não conta
+
+        var ghost = repo.BestAttempt(ex.Id)!;
+        Assert.Equal(91, ghost.Score, 6);
+        Assert.Equal(50, ghost.Samples.Count); // 0,5 s a 100 Hz
+        Assert.Equal(0, ghost.Samples[0].T, 6);
+        Assert.Null(repo.BestAttempt("outro-exercicio"));
+    }
 }

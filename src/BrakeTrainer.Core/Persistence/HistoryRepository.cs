@@ -25,6 +25,9 @@ public sealed record AttemptRecord(
     IReadOnlyList<IndicatorScore> Indicators,
     IReadOnlyList<string> Tips);
 
+/// <summary>Pressão de uma tentativa passada, usada como fantasma no gráfico.</summary>
+public sealed record GhostAttempt(double Score, IReadOnlyList<(double T, double Pressure)> Samples);
+
 /// <summary>Melhor nota de cada exercício.</summary>
 public sealed record PersonalBest(string ExerciseName, double BestScore, int Attempts);
 
@@ -155,6 +158,33 @@ public sealed class HistoryRepository
             tx.Rollback();
             throw;
         }
+    }
+
+    /// <summary>Tentativa com a maior nota do exercício, com as amostras de pressão. Nulo se não houver.</summary>
+    public GhostAttempt? BestAttempt(string exerciseId)
+    {
+        using var cmd = _db.Connection.CreateCommand();
+        cmd.CommandText = @"
+            SELECT t.id, t.nota FROM tentativas t JOIN sessoes s ON s.id = t.sessao_id
+            WHERE s.exercicio_id = $ex AND t.nota IS NOT NULL
+            ORDER BY t.nota DESC, t.id DESC LIMIT 1;";
+        cmd.Parameters.AddWithValue("$ex", exerciseId);
+        long id;
+        double score;
+        using (var r = cmd.ExecuteReader())
+        {
+            if (!r.Read()) return null;
+            id = r.GetInt64(0);
+            score = r.GetDouble(1);
+        }
+
+        var samples = new List<(double T, double Pressure)>();
+        using var sc = _db.Connection.CreateCommand();
+        sc.CommandText = "SELECT tempo_s, pressao FROM amostras WHERE tentativa_id = $a ORDER BY tempo_s;";
+        sc.Parameters.AddWithValue("$a", id);
+        using var sr = sc.ExecuteReader();
+        while (sr.Read()) samples.Add((sr.GetDouble(0), sr.GetDouble(1)));
+        return new GhostAttempt(score, samples);
     }
 
     /// <summary>Quantidade de amostras guardadas de uma tentativa.</summary>

@@ -83,6 +83,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private Dictionary<string, ExerciseOverride> _overrides = new();
     private ExerciseOverridesStore? _overridesStore;
     private SpeechCueSpeaker? _speaker;
+    private List<Point> _ghostPts = new();
+    private string _ghostNote = string.Empty;
     private TonePlayer? _tone;
     private CoachEngine? _coach;
     private long _countdownEndTicks;
@@ -936,6 +938,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsResting = false;
         IsRecording = true;
         _tone?.Update(PitchMapper.ReferenceHz, AudioTone);
+        LoadGhost();
         IsPaused = false;
         CanExport = false;
         DeviationText = "Acompanhe a curva.";
@@ -945,8 +948,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TrialText = _session is null
             ? $"Treino em andamento: {curve.Name}."
             : $"Tentativa {number} de {total} em andamento: {curve.Name}.";
-        Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts);
-        SetStatus($"Tentativa {number} iniciada. Pise seguindo a curva azul.");
+        Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts);
+        SetStatus($"Tentativa {number} iniciada. Pise seguindo a curva azul.{_ghostNote}");
     }
 
     [RelayCommand]
@@ -1113,12 +1116,38 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _recIndex += fresh.Count;
         if (changed)
         {
-            Chart = new ChartSnapshot(_recCurve.Duration, _recTolerance, _refPts, _userPts, _errorPts);
+            Chart = new ChartSnapshot(_recCurve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts);
         }
 
         if (!_recording.IsActive)
         {
             FinishAttempt();
+        }
+    }
+
+    /// <summary>
+    /// Fantasma: a melhor tentativa do mesmo exercício. Só para desenho fixo (pressão fixa e curva);
+    /// nos sorteados e de reação cada tentativa tem outro desenho, e a comparação enganaria.
+    /// </summary>
+    private void LoadGhost()
+    {
+        _ghostPts = new List<Point>();
+        _ghostNote = string.Empty;
+        if (_repo is null || _recEx is null || _recEx.IsRandom || _recEx.IsReaction)
+        {
+            return;
+        }
+
+        try
+        {
+            GhostAttempt? ghost = _repo.BestAttempt(_recEx.Id);
+            if (ghost is null) return;
+            _ghostPts = ghost.Samples.Select(p => new Point(p.T, p.Pressure)).ToList();
+            _ghostNote = $" Fantasma tracejado: sua melhor tentativa deste exercício (nota {ghost.Score:0}).";
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Fantasma indisponível: {ex.Message}", isError: true);
         }
     }
 

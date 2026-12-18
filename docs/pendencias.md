@@ -20,6 +20,10 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Fantasma (opção 2, pendente de uso real)
+- [ ] Ver a linha tracejada no gráfico com o pedal (verificado: aviso de status e tentativa com fantasma; a linha em si ainda não foi inspecionada visualmente).
+- [ ] Fantasma só aparece em exercícios de desenho fixo. Decidir se vale mostrar o fantasma de sorteados comparando pelo mesmo alvo.
+
 ## Tom de pressão (opção 1 da lista de melhorias, pendente de uso real)
 - [ ] Ouvir o tom com o pedal: confirmar se 0,25 semitom por ponto é perceptível e se o volume padrão incomoda.
 - [ ] Verificar se o tom e a voz não se atrapalham durante a tentativa.

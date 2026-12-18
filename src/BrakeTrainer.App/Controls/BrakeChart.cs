@@ -11,7 +11,8 @@ public sealed record ChartSnapshot(
     double Tolerance,
     IReadOnlyList<Point> Reference,
     IReadOnlyList<Point> User,
-    IReadOnlyList<Point> Errors);
+    IReadOnlyList<Point> Errors,
+    IReadOnlyList<Point>? Ghost = null);
 
 /// <summary>
 /// Gráfico de frenagem desenhado diretamente (sem biblioteca externa).
@@ -32,6 +33,10 @@ public sealed class BrakeChart : FrameworkElement
     private static readonly Pen GridPen = Frozen(new Pen(GridBrush, 1));
     private static readonly Pen FramePen = Frozen(new Pen(GridBrush, 1));
     private static readonly Pen ReferencePen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)), 2.2));
+    private static readonly Pen GhostPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0xB0, 0xE5, 0xE7, 0xEB)), 1.6)
+    {
+        DashStyle = new DashStyle(new double[] { 4, 4 }, 0),
+    });
     private static readonly Pen UserPen = Frozen(new Pen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88)), 2));
 
     private ChartSnapshot? _data;
@@ -82,6 +87,12 @@ public sealed class BrakeChart : FrameworkElement
 
             band.Freeze();
             dc.DrawGeometry(BandBrush, null, band);
+        }
+
+        // Fantasma: sua melhor tentativa anterior, tracejada e discreta
+        if (_data.Ghost is { Count: > 1 } ghost)
+        {
+            DrawPolyline(dc, ghost.Select(p => ToScreen(p.X, p.Y)).ToList(), GhostPen);
         }
 
         // Curva de referência
