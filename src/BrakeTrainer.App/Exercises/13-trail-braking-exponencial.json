@@ -1,0 +1,80 @@
+{
+  "id": "ex13-trail-braking-exponencial",
+  "nome": "Trail Braking exponencial",
+  "descricao": "Parta de 90% e reduza de forma não linear: rápido no início, devagar no fim, até 10%.",
+  "categoria": "Trail Braking",
+  "dificuldade": "Avançado",
+  "duracaoSegundos": 0,
+  "janelaRespostaSegundos": 0,
+  "pressaoAlvo": 0,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "curva",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "curva": [
+    {
+      "tempo": 0,
+      "pressao": 0
+    },
+    {
+      "tempo": 0.8,
+      "pressao": 90.0
+    },
+    {
+      "tempo": 1.3,
+      "pressao": 68.2
+    },
+    {
+      "tempo": 1.8,
+      "pressao": 52.0
+    },
+    {
+      "tempo": 2.3,
+      "pressao": 40.0
+    },
+    {
+      "tempo": 2.8,
+      "pressao": 31.2
+    },
+    {
+      "tempo": 3.3,
+      "pressao": 24.6
+    },
+    {
+      "tempo": 3.8,
+      "pressao": 19.7
+    },
+    {
+      "tempo": 4.3,
+      "pressao": 16.1
+    },
+    {
+      "tempo": 4.8,
+      "pressao": 13.4
+    },
+    {
+      "tempo": 5.3,
+      "pressao": 11.5
+    },
+    {
+      "tempo": 5.8,
+      "pressao": 10.0
+    },
+    {
+      "tempo": 6.3,
+      "pressao": 0
+    }
+  ]
+}

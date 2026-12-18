@@ -1,0 +1,33 @@
+{
+  "id": "ex19-reacao-e-estabilidade",
+  "nome": "Reação e estabilidade",
+  "descricao": "Frear rapidamente a 70% após o sinal e manter a pressão por 4 segundos.",
+  "categoria": "Tempo de reação",
+  "dificuldade": "Avançado",
+  "duracaoSegundos": 4.0,
+  "janelaRespostaSegundos": 1.0,
+  "pressaoAlvo": 70,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 0.25,
+  "respostaMaximaSegundos": 1.0,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "reacao",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "reacao": {
+    "esperaMinimaSegundos": 2,
+    "esperaMaximaSegundos": 4,
+    "alvoPercent": 70,
+    "manterSegundos": 4.0,
+    "alivioSegundos": 0
+  }
+}

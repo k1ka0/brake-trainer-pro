@@ -1,0 +1,76 @@
+{
+  "id": "ex15-trail-braking-avancado",
+  "nome": "Trail Braking avançado",
+  "descricao": "Sequência variada: 80, 50, 90, 30 e 70%, com 1 segundo em cada patamar.",
+  "categoria": "Trail Braking",
+  "dificuldade": "Avançado",
+  "duracaoSegundos": 0,
+  "janelaRespostaSegundos": 0,
+  "pressaoAlvo": 0,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "curva",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "curva": [
+    {
+      "tempo": 0,
+      "pressao": 0
+    },
+    {
+      "tempo": 0.8,
+      "pressao": 80
+    },
+    {
+      "tempo": 1.8,
+      "pressao": 80
+    },
+    {
+      "tempo": 2.3,
+      "pressao": 50
+    },
+    {
+      "tempo": 3.3,
+      "pressao": 50
+    },
+    {
+      "tempo": 3.8,
+      "pressao": 90
+    },
+    {
+      "tempo": 4.8,
+      "pressao": 90
+    },
+    {
+      "tempo": 5.3,
+      "pressao": 30
+    },
+    {
+      "tempo": 6.3,
+      "pressao": 30
+    },
+    {
+      "tempo": 6.8,
+      "pressao": 70
+    },
+    {
+      "tempo": 7.8,
+      "pressao": 70
+    },
+    {
+      "tempo": 8.3,
+      "pressao": 0
+    }
+  ]
+}

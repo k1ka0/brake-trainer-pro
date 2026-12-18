@@ -1,0 +1,76 @@
+{
+  "id": "ex10-frenagem-em-degraus",
+  "nome": "Frenagem em degraus",
+  "descricao": "Alterne os patamares de 30, 60 e 90%, com 2 segundos em cada um.",
+  "categoria": "Frenagem progressiva",
+  "dificuldade": "Intermediário",
+  "duracaoSegundos": 0,
+  "janelaRespostaSegundos": 0,
+  "pressaoAlvo": 0,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "curva",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "curva": [
+    {
+      "tempo": 0,
+      "pressao": 0
+    },
+    {
+      "tempo": 0.8,
+      "pressao": 30
+    },
+    {
+      "tempo": 2.8,
+      "pressao": 30
+    },
+    {
+      "tempo": 3.3,
+      "pressao": 60
+    },
+    {
+      "tempo": 5.3,
+      "pressao": 60
+    },
+    {
+      "tempo": 5.8,
+      "pressao": 90
+    },
+    {
+      "tempo": 7.8,
+      "pressao": 90
+    },
+    {
+      "tempo": 8.3,
+      "pressao": 60
+    },
+    {
+      "tempo": 10.3,
+      "pressao": 60
+    },
+    {
+      "tempo": 10.8,
+      "pressao": 30
+    },
+    {
+      "tempo": 12.8,
+      "pressao": 30
+    },
+    {
+      "tempo": 13.3,
+      "pressao": 0
+    }
+  ]
+}

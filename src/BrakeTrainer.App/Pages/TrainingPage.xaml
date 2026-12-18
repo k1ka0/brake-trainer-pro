@@ -9,6 +9,24 @@
         <!-- Leitura em tempo real -->
         <Border Style="{StaticResource Panel}" Grid.Row="0" Margin="0,0,0,16">
             <StackPanel>
+                <!-- Sinal de reação: aparece só nos exercícios de reação -->
+                <Border CornerRadius="8" Padding="16,10" Margin="0,0,0,12" HorizontalAlignment="Stretch">
+                    <Border.Style>
+                        <Style TargetType="Border">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Background" Value="#2A2F36"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SignalVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding SignalActive}" Value="True">
+                                    <Setter Property="Background" Value="#2BD16B"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                    <TextBlock Text="{Binding SignalText}" FontSize="32" FontWeight="Bold" HorizontalAlignment="Center" Foreground="White"/>
+                </Border>
                 <TextBlock Style="{StaticResource SectionTitle}" Text="PRESSÃO DO FREIO EM TEMPO REAL"/>
                 <Grid>
                     <Grid.ColumnDefinitions>
@@ -23,12 +41,34 @@
                     <Grid Grid.Column="1" VerticalAlignment="Center" x:Name="BarHost" Height="44">
                         <Border Background="#0C0E11" BorderBrush="{StaticResource BorderBrush2}" BorderThickness="1" CornerRadius="6"/>
                         <Border x:Name="BarFill" HorizontalAlignment="Left" CornerRadius="6" Width="0">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                    <GradientStop Color="#1F9D55" Offset="0"/>
-                                    <GradientStop Color="#39FF88" Offset="1"/>
-                                </LinearGradientBrush>
-                            </Border.Background>
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background">
+                                        <Setter.Value>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#1F9D55" Offset="0"/>
+                                                <GradientStop Color="#39FF88" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Setter.Value>
+                                    </Setter>
+                                    <Style.Triggers>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsRecording}" Value="True"/>
+                                                <Condition Binding="{Binding BarInside}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Background" Value="#2BD16B"/>
+                                        </MultiDataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsRecording}" Value="True"/>
+                                                <Condition Binding="{Binding BarInside}" Value="False"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Background" Value="#E5484D"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
                         </Border>
                     </Grid>
                 </Grid>

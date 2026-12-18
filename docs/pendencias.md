@@ -20,6 +20,13 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Exercícios (20 da especificação, pendente de uso real)
+- [ ] Testar os exercícios de reação (16 a 20) com o pedal: sinal, falso início e barra de cor.
+- [ ] Testar a barra verde/vermelha durante uma tentativa com o pedal.
+- [ ] Revisar os valores padrão com o usuário (docs/exercicios.md).
+- [ ] Exercício 17 com alvo fixo (50%); alvo indicado variável ainda não existe.
+- [ ] Editor de ajustes só altera tolerância, repetições, descanso e, para pressão fixa, duração e alvo. Forma da curva e intervalos do sorteio vêm do JSON.
+
 ## Áudio (Fase 7, pendente de uso real)
 - [ ] Ouvir os avisos com o pedal real: confirmar volume, velocidade e se a voz Maria/Daniel soa bem.
 - [ ] Os avisos de 'aumente' e 'reduza' podem ficar repetitivos em exercícios longos. Ajustar o cooldown com o uso.

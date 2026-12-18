@@ -1,0 +1,33 @@
+{
+  "id": "ex04-pressao-aleatoria",
+  "nome": "Pressão aleatória",
+  "descricao": "Três alvos sorteados entre 20% e 80%. Atinja cada um e mantenha de 2 a 4 segundos.",
+  "categoria": "Precisão",
+  "dificuldade": "Intermediário",
+  "duracaoSegundos": 3,
+  "janelaRespostaSegundos": 5,
+  "pressaoAlvo": 0,
+  "toleranciaPp": 3,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "aleatoria",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "sorteio": {
+    "minimo": 20,
+    "maximo": 80,
+    "quantidade": 3,
+    "manterMinimoSegundos": 2,
+    "manterMaximoSegundos": 4
+  }
+}

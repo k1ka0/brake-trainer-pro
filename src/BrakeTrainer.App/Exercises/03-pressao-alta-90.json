@@ -1,0 +1,26 @@
+{
+  "id": "ex03-pressao-alta-90",
+  "nome": "Pressão alta 90%",
+  "descricao": "Atinja 90% de pressão no freio e mantenha por 3 segundos.",
+  "categoria": "Precisão",
+  "dificuldade": "Iniciante",
+  "duracaoSegundos": 3,
+  "janelaRespostaSegundos": 5,
+  "pressaoAlvo": 90,
+  "toleranciaPp": 3,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "pressaoFixa",
+  "repeticoes": 3,
+  "descansoSegundos": 5
+}

@@ -1,0 +1,33 @@
+{
+  "id": "ex20-frenagem-combinada",
+  "nome": "Frenagem combinada",
+  "descricao": "Reação ao sinal, pressão máxima de 100% por 1 segundo e alívio progressivo até zero em 4 segundos.",
+  "categoria": "Tempo de reação",
+  "dificuldade": "Avançado",
+  "duracaoSegundos": 1.0,
+  "janelaRespostaSegundos": 1.0,
+  "pressaoAlvo": 100,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 0.25,
+  "respostaMaximaSegundos": 1.0,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "reacao",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "reacao": {
+    "esperaMinimaSegundos": 2,
+    "esperaMaximaSegundos": 4,
+    "alvoPercent": 100,
+    "manterSegundos": 1.0,
+    "alivioSegundos": 4.0
+  }
+}

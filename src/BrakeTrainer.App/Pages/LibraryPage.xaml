@@ -4,6 +4,25 @@
             <TextBlock Text="Biblioteca de treinos" FontSize="26" FontWeight="SemiBold"/>
             <TextBlock Text="Escolha um exercício. Exercícios em JSON geram nota; curvas livres não."
                        Foreground="{StaticResource MutedBrush}" Margin="0,0,0,20"/>
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="AJUSTAR O EXERCÍCIO SELECIONADO"/>
+                    <TextBlock Text="{Binding SelectedOption.Name}" FontWeight="SemiBold"/>
+                    <TextBlock Text="{Binding EditHint}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,8"/>
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,12,8"><TextBlock Text="Duração (s)"/><TextBox Width="100" Text="{Binding EditDuration, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        <StackPanel Margin="0,0,12,8"><TextBlock Text="Pressão alvo (%)"/><TextBox Width="100" Text="{Binding EditTarget, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        <StackPanel Margin="0,0,12,8"><TextBlock Text="Tolerância (± pp)"/><TextBox Width="100" Text="{Binding EditTolerance, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        <StackPanel Margin="0,0,12,8"><TextBlock Text="Repetições"/><TextBox Width="100" Text="{Binding EditRepetitions, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                        <StackPanel Margin="0,0,12,8"><TextBlock Text="Descanso (s)"/><TextBox Width="100" Text="{Binding EditRest, UpdateSourceTrigger=PropertyChanged}"/></StackPanel>
+                    </WrapPanel>
+                    <WrapPanel VerticalAlignment="Center">
+                        <Button Content="Salvar ajuste" Command="{Binding SaveExerciseOverrideCommand}"/>
+                        <Button Content="Restaurar padrão" Command="{Binding ResetExerciseOverrideCommand}"/>
+                        <TextBlock Text="{Binding EditStatus}" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
             <ItemsControl ItemsSource="{Binding TrainingOptions}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

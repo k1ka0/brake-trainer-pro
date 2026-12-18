@@ -30,8 +30,15 @@ public sealed class ExerciseSession
 
     public bool HasRemainingAttempts => NextAttemptNumber <= Repetitions;
 
-    /// <summary>Pontua uma tentativa concluída e a registra na sessão.</summary>
-    public AttemptResult Record(IReadOnlyList<(double T, double Pct)> samples)
+    /// <summary>Pontua uma tentativa de exercício de pressão fixa ou curva.</summary>
+    public AttemptResult Record(IReadOnlyList<(double T, double Pct)> samples) =>
+        Record(samples, ExerciseInstantiator.Instantiate(Exercise, 0));
+
+    /// <summary>
+    /// Pontua uma tentativa com o desenho que foi gravado (sorteado ou de reação).
+    /// Para reação, o tempo é medido a partir do sinal.
+    /// </summary>
+    public AttemptResult Record(IReadOnlyList<(double T, double Pct)> samples, ExerciseInstantiator.Instance instance)
     {
         // Erros médios das tentativas anteriores + a atual, para a consistência.
         var means = _attempts
@@ -39,17 +46,22 @@ public sealed class ExerciseSession
             .Select(a => a.Score.Metrics.MeanErrorPp!.Value)
             .ToList();
 
-        double? current = ExerciseScorer.Score(samples, Exercise).Metrics.MeanErrorPp;
+        double? current = Score(samples, instance, null).Metrics.MeanErrorPp;
         if (current is double c)
         {
             means.Add(c);
         }
 
-        ScoreResult score = ExerciseScorer.Score(samples, Exercise, means);
+        ScoreResult score = Score(samples, instance, means);
         var result = new AttemptResult(NextAttemptNumber, score);
         _attempts.Add(result);
         return result;
     }
+
+    private ScoreResult Score(IReadOnlyList<(double T, double Pct)> samples, ExerciseInstantiator.Instance instance, IReadOnlyList<double>? means) =>
+        instance.SignalSeconds is double signal
+            ? ReactionScorer.Score(samples, Exercise, signal, means)
+            : ExerciseScorer.Score(samples, instance.Concrete, means);
 
     /// <summary>Resumo para a tela: notas das tentativas, média e melhor nota.</summary>
     public string Summary()

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -75,6 +76,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private long _userDbId;
     private long _sessionDbId;
     private bool _suppressHistoryFilter;
+    private ExerciseInstantiator.Instance? _recInstance;
+    private double? _recSignal;
+    private bool _signalFired;
+    private readonly List<ExerciseDefinition> _baseList = new();
+    private Dictionary<string, ExerciseOverride> _overrides = new();
+    private ExerciseOverridesStore? _overridesStore;
     private SpeechCueSpeaker? _speaker;
     private CoachEngine? _coach;
     private long _countdownEndTicks;
@@ -157,6 +164,28 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isResting;
 
     [ObservableProperty] private bool _isCountingDown;
+
+    [ObservableProperty] private bool _barInside = true;
+
+    [ObservableProperty] private bool _signalVisible;
+
+    [ObservableProperty] private bool _signalActive;
+
+    [ObservableProperty] private string _signalText = string.Empty;
+
+    [ObservableProperty] private string _editDuration = string.Empty;
+
+    [ObservableProperty] private string _editTolerance = string.Empty;
+
+    [ObservableProperty] private string _editRepetitions = string.Empty;
+
+    [ObservableProperty] private string _editRest = string.Empty;
+
+    [ObservableProperty] private string _editTarget = string.Empty;
+
+    [ObservableProperty] private string _editHint = string.Empty;
+
+    [ObservableProperty] private string _editStatus = string.Empty;
 
     [ObservableProperty] private bool _audioEnabled = true;
 
@@ -373,18 +402,41 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void LoadExercises()
     {
-        TrainingOptions.Clear();
+        _baseList.Clear();
+        _overridesStore ??= new ExerciseOverridesStore(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "BrakeTrainerPro", "ajustes-exercicios.json"));
+        try
+        {
+            _overrides = _overridesStore.Load();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _overrides = new Dictionary<string, ExerciseOverride>();
+            SetStatus($"Ajustes de exercícios não lidos: {ex.Message}", isError: true);
+        }
+
         try
         {
             string dir = Path.Combine(AppContext.BaseDirectory, "Exercises");
-            foreach (ExerciseDefinition ex in ExerciseLoader.LoadDirectory(dir))
-            {
-                TrainingOptions.Add(new TrainingOption($"{ex.Name} ({ex.TotalSeconds:0} s)", ex.ToReferenceCurve(), ex));
-            }
+            _baseList.AddRange(ExerciseLoader.LoadDirectory(dir));
         }
         catch (InvalidDataException ex)
         {
             SetStatus($"Exercício inválido: {ex.Message}", isError: true);
+        }
+
+        RebuildOptions(null);
+    }
+
+    /// <summary>Monta a lista de treinos a partir dos exercícios base e dos ajustes do usuário.</summary>
+    private void RebuildOptions(string? keepId)
+    {
+        TrainingOptions.Clear();
+        foreach (ExerciseDefinition baseEx in _baseList)
+        {
+            ExerciseDefinition ex = ApplyOverride(baseEx);
+            TrainingOptions.Add(new TrainingOption($"{ex.Name} ({ex.TotalSeconds:0} s)", ex.ToReferenceCurve(), ex));
         }
 
         foreach (ReferenceCurve c in ReferenceCurve.Presets())
@@ -392,7 +444,136 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             TrainingOptions.Add(new TrainingOption($"Curva livre: {c.Name} (sem nota)", c, null));
         }
 
-        SelectedOption = TrainingOptions.FirstOrDefault();
+        SelectedOption = TrainingOptions.FirstOrDefault(o => o.Exercise?.Id == keepId) ?? TrainingOptions.FirstOrDefault();
+    }
+
+    private ExerciseDefinition ApplyOverride(ExerciseDefinition baseEx)
+    {
+        if (!_overrides.TryGetValue(baseEx.Id, out ExerciseOverride? o))
+        {
+            return baseEx;
+        }
+
+        try
+        {
+            return ExerciseOverrides.Apply(baseEx, o);
+        }
+        catch (InvalidDataException ex)
+        {
+            SetStatus($"Ajuste de '{baseEx.Name}' ignorado: {ex.Message}", isError: true);
+            return baseEx;
+        }
+    }
+
+    partial void OnSelectedOptionChanged(TrainingOption? value) => LoadEditor(value?.Exercise);
+
+    private void LoadEditor(ExerciseDefinition? ex)
+    {
+        EditStatus = string.Empty;
+        if (ex is null)
+        {
+            EditHint = "Curva livre: não tem ajustes.";
+            EditDuration = EditTolerance = EditRepetitions = EditRest = EditTarget = string.Empty;
+            return;
+        }
+
+        var ci = CultureInfo.GetCultureInfo("pt-BR");
+        EditDuration = ex.DurationSeconds.ToString("0.0", ci);
+        EditTolerance = ex.TolerancePp.ToString("0.0", ci);
+        EditRepetitions = ex.Repetitions.ToString(ci);
+        EditRest = ex.RestSeconds.ToString("0.0", ci);
+        EditTarget = ex.TargetPercent.ToString("0.0", ci);
+        EditHint = ex.Type switch
+        {
+            ExerciseTypes.PressaoFixa => "Duração, alvo, tolerância, repetições e descanso.",
+            ExerciseTypes.Curva => "A forma da curva vem do JSON. Ajuste tolerância, repetições e descanso.",
+            ExerciseTypes.Aleatoria => "Os alvos são sorteados a cada tentativa. Ajuste tolerância, repetições e descanso.",
+            _ => "Tempo de reação. Ajuste tolerância, repetições e descanso.",
+        };
+    }
+
+    private static bool TryParseNumber(string text, out double value) =>
+        double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.GetCultureInfo("pt-BR"), out value);
+
+    [RelayCommand]
+    private void SaveExerciseOverride()
+    {
+        if (SelectedOption?.Exercise is not ExerciseDefinition current || _overridesStore is null)
+        {
+            return;
+        }
+
+        ExerciseDefinition? baseEx = _baseList.FirstOrDefault(b => b.Id == current.Id);
+        if (baseEx is null)
+        {
+            return;
+        }
+
+        if (!TryParseNumber(EditTolerance, out double tol) || !TryParseNumber(EditRest, out double rest)
+            || !int.TryParse(EditRepetitions.Trim(), out int reps))
+        {
+            EditStatus = "Use números válidos (ex.: 3,0).";
+            return;
+        }
+
+        bool fixedPressure = baseEx.Type == ExerciseTypes.PressaoFixa;
+        double? duration = null, target = null;
+        if (fixedPressure)
+        {
+            if (!TryParseNumber(EditDuration, out double d) || !TryParseNumber(EditTarget, out double t))
+            {
+                EditStatus = "Use números válidos (ex.: 3,0).";
+                return;
+            }
+
+            duration = d;
+            target = t;
+        }
+
+        var o = new ExerciseOverride(
+            DuracaoSegundos: duration,
+            ToleranciaPp: tol,
+            Repeticoes: reps,
+            DescansoSegundos: rest,
+            PressaoAlvo: target);
+        try
+        {
+            ExerciseOverrides.Apply(baseEx, o);
+        }
+        catch (InvalidDataException ex)
+        {
+            EditStatus = $"Valor fora do permitido: {ex.Message}";
+            return;
+        }
+
+        _overrides[baseEx.Id] = o;
+        SaveOverrides(baseEx.Id, "Ajuste salvo. Vale para a próxima tentativa.");
+    }
+
+    [RelayCommand]
+    private void ResetExerciseOverride()
+    {
+        if (SelectedOption?.Exercise is not ExerciseDefinition current)
+        {
+            return;
+        }
+
+        _overrides.Remove(current.Id);
+        SaveOverrides(current.Id, "Valores padrão restaurados.");
+    }
+
+    private void SaveOverrides(string keepId, string message)
+    {
+        try
+        {
+            _overridesStore!.Save(_overrides);
+            RebuildOptions(keepId);
+            EditStatus = message;
+        }
+        catch (IOException ex)
+        {
+            EditStatus = $"Não foi possível salvar: {ex.Message}";
+        }
     }
 
     [RelayCommand]
@@ -724,7 +905,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        ReferenceCurve curve = _recOption.Curve;
+        // Sorteio e reação: cada tentativa tem o seu desenho. Demais exercícios usam o JSON direto.
+        _recInstance = _recEx is null ? null : ExerciseInstantiator.Instantiate(_recEx, Random.Shared.Next());
+        ReferenceCurve curve = _recInstance is null ? _recOption.Curve : _recInstance.Concrete.ToReferenceCurve();
+        _recSignal = _recInstance?.SignalSeconds;
+        _signalFired = false;
+        SignalVisible = _recSignal is not null;
+        SignalActive = false;
+        SignalText = "Aguarde o sinal…";
+        BarInside = true;
         _recording?.Stop();
         _recording = new BrakeRecording(axisIndex, Stopwatch.GetTimestamp(), Stopwatch.Frequency, curve.Duration);
         _recCurve = curve;
@@ -882,6 +1071,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var (t, raw) = fresh[i];
             double pct = _recCal.Percent(raw);
             double reference = _recCurve.ValueAt(t);
+            if (_recSignal is double sig && !_signalFired && t >= sig)
+            {
+                _signalFired = true;
+                SignalActive = true;
+                SignalText = "FREIE!";
+                _coach?.SpeakNow(CoachCue.Sinal);
+            }
+
             _coach?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
             if (globalIndex % PlotDecimation != 0)
             {
@@ -922,6 +1119,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ShowDeviation(double pct, double reference, DeviationZone zone)
     {
         double diff = pct - reference;
+        BarInside = zone == DeviationZone.Inside;
         string resource = zone == DeviationZone.Inside ? "AccentBrush" : "AlertBrush";
         DeviationBrush = (Brush)System.Windows.Application.Current.Resources[resource];
         DeviationText = zone switch
@@ -963,7 +1161,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        AttemptResult result = _session.Record(pct);
+        SignalVisible = false;
+        AttemptResult result = _session.Record(pct, _recInstance ?? ExerciseInstantiator.Instantiate(_recEx!, 0));
         ShowScore(result.Score);
         bool isRecord = IsNewRecord(_recEx!.Name, result.Score.Total);
         var withRef = all.Select(s => (s.T, cal.Percent(s.Raw), curve.ValueAt(s.T))).ToList();

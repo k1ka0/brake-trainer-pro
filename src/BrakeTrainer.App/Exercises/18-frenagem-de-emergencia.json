@@ -1,0 +1,33 @@
+{
+  "id": "ex18-frenagem-de-emergencia",
+  "nome": "Frenagem de emergência",
+  "descricao": "Atingir 100% o mais rápido possível após o sinal, mantendo por 2 segundos.",
+  "categoria": "Tempo de reação",
+  "dificuldade": "Intermediário",
+  "duracaoSegundos": 2.0,
+  "janelaRespostaSegundos": 1.0,
+  "pressaoAlvo": 100,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 0.25,
+  "respostaMaximaSegundos": 1.0,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "reacao",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "reacao": {
+    "esperaMinimaSegundos": 2,
+    "esperaMaximaSegundos": 4,
+    "alvoPercent": 100,
+    "manterSegundos": 2.0,
+    "alivioSegundos": 0
+  }
+}

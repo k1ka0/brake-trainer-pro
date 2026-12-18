@@ -1,0 +1,52 @@
+{
+  "id": "ex14-trail-braking-com-patamar",
+  "nome": "Trail Braking com patamar",
+  "descricao": "Frear a 90%, estabilizar por 2 segundos, aliviar para 50%, manter 2 segundos e soltar.",
+  "categoria": "Trail Braking",
+  "dificuldade": "Intermediário",
+  "duracaoSegundos": 0,
+  "janelaRespostaSegundos": 0,
+  "pressaoAlvo": 0,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "curva",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "curva": [
+    {
+      "tempo": 0,
+      "pressao": 0
+    },
+    {
+      "tempo": 0.8,
+      "pressao": 90
+    },
+    {
+      "tempo": 2.8,
+      "pressao": 90
+    },
+    {
+      "tempo": 3.3,
+      "pressao": 50
+    },
+    {
+      "tempo": 5.3,
+      "pressao": 50
+    },
+    {
+      "tempo": 6.3,
+      "pressao": 0
+    }
+  ]
+}

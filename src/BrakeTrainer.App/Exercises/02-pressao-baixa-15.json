@@ -1,0 +1,26 @@
+{
+  "id": "ex02-pressao-baixa-15",
+  "nome": "Pressão baixa 15%",
+  "descricao": "Mantenha 15% de pressão no freio por 3 segundos.",
+  "categoria": "Precisão",
+  "dificuldade": "Iniciante",
+  "duracaoSegundos": 3,
+  "janelaRespostaSegundos": 5,
+  "pressaoAlvo": 15,
+  "toleranciaPp": 3,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "pressaoFixa",
+  "repeticoes": 3,
+  "descansoSegundos": 5
+}

@@ -1,0 +1,76 @@
+{
+  "id": "ex07-frenagem-regressiva",
+  "nome": "Frenagem regressiva 100 a 0%",
+  "descricao": "Aplique 100%, reduza em etapas de 80, 60, 40 e 20%, e solte. Cada etapa dura 1 segundo.",
+  "categoria": "Frenagem regressiva",
+  "dificuldade": "Iniciante",
+  "duracaoSegundos": 0,
+  "janelaRespostaSegundos": 0,
+  "pressaoAlvo": 0,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "curva",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "curva": [
+    {
+      "tempo": 0,
+      "pressao": 0
+    },
+    {
+      "tempo": 0.8,
+      "pressao": 100
+    },
+    {
+      "tempo": 1.8,
+      "pressao": 100
+    },
+    {
+      "tempo": 2.3,
+      "pressao": 80
+    },
+    {
+      "tempo": 3.3,
+      "pressao": 80
+    },
+    {
+      "tempo": 3.8,
+      "pressao": 60
+    },
+    {
+      "tempo": 4.8,
+      "pressao": 60
+    },
+    {
+      "tempo": 5.3,
+      "pressao": 40
+    },
+    {
+      "tempo": 6.3,
+      "pressao": 40
+    },
+    {
+      "tempo": 6.8,
+      "pressao": 20
+    },
+    {
+      "tempo": 7.8,
+      "pressao": 20
+    },
+    {
+      "tempo": 8.3,
+      "pressao": 0
+    }
+  ]
+}

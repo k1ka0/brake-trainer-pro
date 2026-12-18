@@ -1,0 +1,33 @@
+{
+  "id": "ex17-reacao-com-alvo",
+  "nome": "Reação com alvo",
+  "descricao": "Atingir 50% rapidamente após o sinal, que surge entre 2 e 4 segundos.",
+  "categoria": "Tempo de reação",
+  "dificuldade": "Intermediário",
+  "duracaoSegundos": 1.5,
+  "janelaRespostaSegundos": 1.0,
+  "pressaoAlvo": 50,
+  "toleranciaPp": 5,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 0.25,
+  "respostaMaximaSegundos": 1.0,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "reacao",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "reacao": {
+    "esperaMinimaSegundos": 2,
+    "esperaMaximaSegundos": 4,
+    "alvoPercent": 50,
+    "manterSegundos": 1.5,
+    "alivioSegundos": 0
+  }
+}

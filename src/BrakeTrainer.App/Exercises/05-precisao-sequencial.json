@@ -1,0 +1,60 @@
+{
+  "id": "ex05-precisao-sequencial",
+  "nome": "Precisão sequencial 20-50-80%",
+  "descricao": "Alterne entre 20%, 50% e 80%, mantendo cada patamar por 2 segundos.",
+  "categoria": "Precisão",
+  "dificuldade": "Intermediário",
+  "duracaoSegundos": 0,
+  "janelaRespostaSegundos": 0,
+  "pressaoAlvo": 0,
+  "toleranciaPp": 3,
+  "erroMedioMaximoPp": 10,
+  "desvioMaximoPp": 4,
+  "respostaBoaSegundos": 1,
+  "respostaMaximaSegundos": 5,
+  "suavidadeMaximaPpPorSegundo": 30,
+  "pesos": {
+    "precisao": 40,
+    "estabilidade": 20,
+    "tempoResposta": 15,
+    "suavidade": 15,
+    "consistencia": 10
+  },
+  "tipo": "curva",
+  "repeticoes": 3,
+  "descansoSegundos": 5,
+  "curva": [
+    {
+      "tempo": 0,
+      "pressao": 0
+    },
+    {
+      "tempo": 0.8,
+      "pressao": 20
+    },
+    {
+      "tempo": 2.8,
+      "pressao": 20
+    },
+    {
+      "tempo": 3.3,
+      "pressao": 50
+    },
+    {
+      "tempo": 5.3,
+      "pressao": 50
+    },
+    {
+      "tempo": 5.8,
+      "pressao": 80
+    },
+    {
+      "tempo": 7.8,
+      "pressao": 80
+    },
+    {
+      "tempo": 8.3,
+      "pressao": 0
+    }
+  ]
+}
