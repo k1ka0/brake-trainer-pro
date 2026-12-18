@@ -81,6 +81,9 @@ public sealed class BrakeChart : FrameworkElement
             return;
         }
 
+        // Tudo abaixo é recortado na área do gráfico: a gravação pode passar do fim da curva
+        dc.PushClip(new RectangleGeometry(plot));
+
         // Faixa de tolerância ao redor da referência
         var upper = _data.Reference.Select(p => ToScreen(p.X, Math.Min(100, p.Y + _data.Tolerance))).ToList();
         var lower = _data.Reference.Select(p => ToScreen(p.X, Math.Max(0, p.Y - _data.Tolerance))).ToList();
@@ -126,6 +129,7 @@ public sealed class BrakeChart : FrameworkElement
             dc.DrawEllipse(ErrorBrush, null, ToScreen(e.X, e.Y), 2.6, 2.6);
         }
 
+        dc.Pop();
         dc.DrawRectangle(null, FramePen, plot);
     }
 
