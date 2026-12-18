@@ -3,7 +3,12 @@ using System.Text.Json;
 namespace BrakeTrainer.Core.Profiles;
 
 /// <summary>Preferências gerais do aplicativo (idioma fixo em pt-BR nesta versão).</summary>
-public sealed record AppSettings(string UserName = "Piloto");
+public sealed record AppSettings(
+    string UserName = "Piloto",
+    bool AudioEnabled = true,
+    int AudioVolume = 80,
+    string? AudioVoice = null,
+    bool AudioDiscreet = false);
 
 /// <summary>Salva e carrega as preferências em JSON. Arquivo inválido vira configuração padrão, sem apagar nada.</summary>
 public sealed class AppSettingsStore

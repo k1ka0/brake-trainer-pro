@@ -17,6 +17,8 @@
 | D14 | Pausa grava a linha do tempo sem o tempo pausado; amostras pausadas são descartadas | Mantém a comparação com a curva correta depois de retomar. |
 | D15 | SQLite (Microsoft.Data.Sqlite) em modo WAL, com versão de esquema em PRAGMA user_version. Migrações só acrescentam itens novos. | Cada tentativa é confirmada na hora, então encerramentos inesperados perdem no máximo a tentativa em andamento. |
 | D16 | Amostras guardadas a 100 Hz (não 1 kHz) | Dá detalhe suficiente para revisar a curva e cabe em disco: ~500 amostras por tentativa de 5 s. |
+| D17 | Voz pelo System.Speech (motor do Windows), com vozes pt-BR instaladas preferidas. Os avisos são frases fixas em pt-BR, não arquivos de áudio. | Não depende de arquivos de som nem de internet. Frases fixas são fáceis de trocar. |
+| D18 | Motor de avisos decide quando falar (estabilidade de 0,4 s, cooldown de 3 s por aviso, 1 s entre quaisquer avisos; modo discreto exige 2 s) | Evita falar a cada amostra e evita repetir a mesma correção. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)

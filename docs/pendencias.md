@@ -20,6 +20,12 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Áudio (Fase 7, pendente de uso real)
+- [ ] Ouvir os avisos com o pedal real: confirmar volume, velocidade e se a voz Maria/Daniel soa bem.
+- [ ] Os avisos de 'aumente' e 'reduza' podem ficar repetitivos em exercícios longos. Ajustar o cooldown com o uso.
+- [ ] Avisos de "Transição entre fases" (requisito da Etapa 8) só existem como 'gradualmente' nesta versão. Fases separadas de curva ainda não têm aviso próprio.
+- [ ] Sons de alerta não-falados (bipe) ainda não existem. Só voz.
+
 ## Histórico e banco (Fase 6, pendente de uso real)
 - [ ] Gráfico de evolução das notas ao longo do tempo (requisito 'Gráfico de desempenho' da Etapa 6). Hoje o histórico mostra lista, recordes e últimas notas.
 - [ ] Comparar duas tentativas (curvas de sessões diferentes) e rever uma tentativa completa no gráfico.

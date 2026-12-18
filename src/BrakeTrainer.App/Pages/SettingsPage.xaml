@@ -8,7 +8,21 @@
                     <TextBlock Text="Nome exibido no painel (salvo automaticamente)." Foreground="{StaticResource MutedBrush}"/>
                     <TextBox Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged}" Width="300" HorizontalAlignment="Left"
                              Background="#23272E" Foreground="{StaticResource TextBrush}" Padding="8,6" Margin="0,6,0,0"/>
-                    <TextBlock Text="Idioma: português (Brasil). Áudio e alertas chegam na Fase 7." Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
+                    <TextBlock Text="Idioma: português (Brasil)." Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Panel}" Margin="0,0,0,16">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="ÁUDIO E AVISOS DE VOZ"/>
+                    <TextBlock Text="Avisos durante o treino: contagem, 'aumente', 'reduza', 'mantenha', 'excelente' e novo recorde. Não falam a cada amostra."
+                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,8"/>
+                    <CheckBox Content="Ativar avisos de voz" IsChecked="{Binding AudioEnabled}"/>
+                    <CheckBox Content="Modo discreto (só avisa quando o desvio persiste por 2 s)" IsChecked="{Binding AudioDiscreet}"/>
+                    <TextBlock Text="Volume" Margin="0,8,0,0"/>
+                    <Slider Minimum="0" Maximum="100" Value="{Binding AudioVolume}" TickFrequency="10" Width="320" HorizontalAlignment="Left"/>
+                    <TextBlock Text="Voz" Margin="0,4,0,0"/>
+                    <ComboBox Width="320" HorizontalAlignment="Left" ItemsSource="{Binding AudioVoices}" SelectedItem="{Binding SelectedAudioVoice}"/>
+                    <Button Content="Testar som" HorizontalAlignment="Left" Margin="0,10,0,0" Command="{Binding TestAudioCommand}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource Panel}">

@@ -8,6 +8,8 @@ using BrakeTrainer.Core.Calibration;
 using BrakeTrainer.Core.Input;
 using BrakeTrainer.Core.Profiles;
 using BrakeTrainer.Core.Persistence;
+using BrakeTrainer.Core.Audio;
+using BrakeTrainer.App.Audio;
 using BrakeTrainer.Core.Recording;
 using BrakeTrainer.Core.Training;
 using BrakeTrainer.App.Controls;
@@ -72,6 +74,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private long _userDbId;
     private long _sessionDbId;
     private bool _suppressHistoryFilter;
+    private SpeechCueSpeaker? _speaker;
+    private CoachEngine? _coach;
+    private long _countdownEndTicks;
+    private int _countdownShown;
     private List<Point> _userPts = new();
     private List<Point> _errorPts = new();
     private int _recIndex;
@@ -149,6 +155,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _isResting;
 
+    [ObservableProperty] private bool _isCountingDown;
+
+    [ObservableProperty] private bool _audioEnabled = true;
+
+    [ObservableProperty] private double _audioVolume = 80;
+
+    [ObservableProperty] private bool _audioDiscreet;
+
+    [ObservableProperty] private string? _selectedAudioVoice;
+
+    public ObservableCollection<string> AudioVoices { get; } = new();
+
     [ObservableProperty] private string _userName = "Piloto";
 
     [ObservableProperty] private string _currentPage = "dashboard";
@@ -191,7 +209,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         try
         {
-            _settingsStore.Save(new AppSettings(value.Trim()));
+            SaveSettings();
             if (_repo is not null)
             {
                 _userDbId = _repo.EnsureUser(value.Trim());
@@ -201,6 +219,79 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             SetStatus($"Não foi possível salvar o nome: {ex.Message}", isError: true);
         }
+    }
+
+    private void InitAudio()
+    {
+        try
+        {
+            _speaker = new SpeechCueSpeaker();
+            foreach (string name in _speaker.VoiceNames())
+            {
+                AudioVoices.Add(name);
+            }
+
+            string? voice = SelectedAudioVoice ?? _speaker.DefaultPortugueseVoice();
+            if (voice is not null && AudioVoices.Contains(voice))
+            {
+                _loadingSettings = true;
+                SelectedAudioVoice = voice;
+                _loadingSettings = false;
+                _speaker.SetVoice(voice);
+            }
+
+            _speaker.SetVolume((int)AudioVolume);
+        }
+        catch (Exception ex)
+        {
+            _speaker = null;
+            SetStatus($"Áudio indisponível: {ex.Message}", isError: true);
+        }
+
+        RebuildCoach();
+    }
+
+    private void RebuildCoach()
+    {
+        _coach = _speaker is null
+            ? null
+            : new CoachEngine(new CoachOptions(Enabled: AudioEnabled, Discreet: AudioDiscreet), _speaker);
+    }
+
+    private void SaveSettings()
+    {
+        if (_loadingSettings)
+        {
+            return;
+        }
+
+        try
+        {
+            _settingsStore.Save(new AppSettings(
+                UserName.Trim(),
+                AudioEnabled,
+                (int)AudioVolume,
+                SelectedAudioVoice,
+                AudioDiscreet));
+        }
+        catch (IOException ex)
+        {
+            SetStatus($"Não foi possível salvar as configurações: {ex.Message}", isError: true);
+        }
+    }
+
+    partial void OnAudioEnabledChanged(bool value) { RebuildCoach(); SaveSettings(); }
+
+    partial void OnAudioDiscreetChanged(bool value) { RebuildCoach(); SaveSettings(); }
+
+    partial void OnAudioVolumeChanged(double value) { _speaker?.SetVolume((int)value); SaveSettings(); }
+
+    partial void OnSelectedAudioVoiceChanged(string? value) { _speaker?.SetVoice(value); SaveSettings(); }
+
+    [RelayCommand]
+    private void TestAudio()
+    {
+        _speaker?.Speak(CuePhrases.Text(CoachCue.AumenteAPressao), interrupt: true);
     }
 
     [RelayCommand]
@@ -239,8 +330,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _hwnd = hwnd;
         _savedProfiles = _profiles.Load();
         _loadingSettings = true;
-        UserName = _settingsStore.Load().UserName;
+        AppSettings settings = _settingsStore.Load();
+        UserName = settings.UserName;
+        AudioEnabled = settings.AudioEnabled;
+        AudioVolume = settings.AudioVolume;
+        AudioDiscreet = settings.AudioDiscreet;
+        SelectedAudioVoice = settings.AudioVoice;
         _loadingSettings = false;
+        InitAudio();
         OpenDatabase();
         LoadExercises();
 
@@ -419,6 +516,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Lê a amostra mais recente e atualiza a interface. Chamado a ~30 Hz pela janela.</summary>
     public void Tick()
     {
+        if (IsCountingDown)
+        {
+            TickCountdown();
+            return;
+        }
+
         if (IsResting)
         {
             TickRest();
@@ -527,6 +630,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IndicatorsText = string.Empty;
         TipsText = string.Empty;
         StartDbSession(option);
+        StartCountdown();
+    }
+
+    /// <summary>Contagem de 3 segundos antes de cada tentativa. O tempo de preparação não entra na nota.</summary>
+    private void StartCountdown()
+    {
+        IsResting = false;
+        IsCountingDown = true;
+        _countdownShown = -1;
+        _countdownEndTicks = Stopwatch.GetTimestamp() + 3 * Stopwatch.Frequency;
+        DeviationText = "Prepare-se.";
+        DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
+        SetStatus("Prepare-se: a tentativa começa após a contagem.");
+    }
+
+    private void TickCountdown()
+    {
+        double remaining = (_countdownEndTicks - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency;
+        if (remaining > 0)
+        {
+            int sec = (int)Math.Ceiling(remaining);
+            if (sec != _countdownShown)
+            {
+                _countdownShown = sec;
+                DeviationText = $"Começa em {sec}";
+                CoachCue cue = sec switch
+                {
+                    >= 3 => CoachCue.Contagem3,
+                    2 => CoachCue.Contagem2,
+                    _ => CoachCue.Contagem1,
+                };
+                _coach?.SpeakNow(cue);
+            }
+
+            return;
+        }
+
+        IsCountingDown = false;
+        _coach?.SpeakNow(CoachCue.Comece);
         BeginAttempt();
     }
 
@@ -580,6 +722,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _userPts = new List<Point>();
         _errorPts = new List<Point>();
         _refPts = SampleCurve(curve);
+        _coach?.Reset();
         IsResting = false;
         IsRecording = true;
         IsPaused = false;
@@ -653,13 +796,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         IsResting = false;
+        IsCountingDown = false;
         EndSession();
+        _coach?.SpeakNow(CoachCue.Finalizado);
     }
 
     private void EndSession()
     {
         IsSessionActive = false;
         IsResting = false;
+        IsCountingDown = false;
         IsRecording = false;
         IsPaused = false;
         if (_session is { Attempts.Count: > 0 })
@@ -722,14 +868,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         for (int i = 0; i < fresh.Count; i++)
         {
             int globalIndex = _recIndex + i;
+            var (t, raw) = fresh[i];
+            double pct = _recCal.Percent(raw);
+            double reference = _recCurve.ValueAt(t);
+            _coach?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
             if (globalIndex % PlotDecimation != 0)
             {
                 continue;
             }
 
-            var (t, raw) = fresh[i];
-            double pct = _recCal.Percent(raw);
-            double reference = _recCurve.ValueAt(t);
             _userPts.Add(new Point(t, pct));
             changed = true;
 
@@ -752,6 +899,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             FinishAttempt();
         }
+    }
+
+    /// <summary>Sentido da referência em torno de t: +1 sobe, −1 desce, 0 estável (limiar 1 pp em 0,5 s).</summary>
+    private static int ReferenceTrend(ReferenceCurve curve, double t)
+    {
+        double d = curve.ValueAt(t) - curve.ValueAt(Math.Max(0, t - 0.5));
+        return d > 1 ? 1 : d < -1 ? -1 : 0;
     }
 
     private void ShowDeviation(double pct, double reference, DeviationZone zone)
@@ -793,12 +947,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ? "Treino encerrado sem amostras."
                 : $"Erro médio: {summary.MeanAbsoluteError:0.0} pp · Tempo dentro de ±{_recTolerance:0} pp: {summary.PercentInsideTolerance:0}% · {summary.Samples} amostras";
             EndSession();
+            _coach?.SpeakNow(CoachCue.Finalizado);
             SetStatus("Treino concluído. Exporte o CSV se quiser analisar.");
             return;
         }
 
         AttemptResult result = _session.Record(pct);
         ShowScore(result.Score);
+        bool isRecord = IsNewRecord(_recEx!.Name, result.Score.Total);
         var withRef = all.Select(s => (s.T, cal.Percent(s.Raw), curve.ValueAt(s.T))).ToList();
         if (!SaveAttemptDb(result.Number, result.Score, withRef))
         {
@@ -808,6 +964,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (_session.HasRemainingAttempts)
         {
+            AnnounceAttemptEnd(isRecord, result.Score.Total, last: false);
             if (_session.Exercise.RestSeconds > 0)
             {
                 IsResting = true;
@@ -821,8 +978,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         else
         {
+            AnnounceAttemptEnd(isRecord, result.Score.Total, last: true);
             EndSession();
             SetStatus("Sessão concluída. Veja as notas e exporte o CSV se quiser analisar.");
+        }
+    }
+
+    /// <summary>Novo recorde = nota acima da melhor já gravada para o exercício (ou primeira tentativa).</summary>
+    private bool IsNewRecord(string exerciseName, double? total)
+    {
+        if (total is not double score || _repo is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            double? best = _repo.PersonalBests().FirstOrDefault(b => b.ExerciseName == exerciseName)?.BestScore;
+            return best is null || score > best;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
+
+    private void AnnounceAttemptEnd(bool isRecord, double? total, bool last)
+    {
+        if (_coach is null) return;
+        if (isRecord)
+        {
+            _coach.SpeakNow(CoachCue.NovoRecorde);
+        }
+        else if (last)
+        {
+            _coach.SpeakNow(CoachCue.Finalizado);
+        }
+        else if (total is double t && t >= 90)
+        {
+            _coach.SpeakNow(CoachCue.Excelente);
         }
     }
 
@@ -836,8 +1030,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        IsResting = false;
-        BeginAttempt();
+        StartCountdown();
     }
 
     private bool SaveAttemptDb(int number, ScoreResult? score, IReadOnlyList<(double T, double Pressure, double Reference)> samples)
@@ -1303,5 +1496,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StopReader();
         _directInput?.Dispose();
         _db?.Dispose();
+        _speaker?.Dispose();
     }
 }
