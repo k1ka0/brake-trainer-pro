@@ -20,6 +20,11 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Diagnóstico (opção 5, pendente de uso real)
+- [ ] Calibrar os limiares com o pedal real: atraso (1,5 s), oscilação (4 pp) e a média que dispara a dica (tolerância). Os valores são de partida.
+- [ ] Verificado no app só com o modo demo, cuja onda oscila de propósito (o diagnóstico acusou a oscilação).
+- [ ] Diagnóstico não aparece no histórico nem no CSV ainda; fica na tela de treino e grava nas dicas da tentativa.
+
 ## Modo prova (opção 4, pendente de uso real)
 - [ ] Verificar com o pedal se a curva de referência sozinha basta para seguir o exercício (ou se falta a barra de referência numérica).
 - [ ] A carreira conta tentativas de prova como as demais. Decidir se a prova deve contar para nível e desafio.

@@ -175,6 +175,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _provaMode;
 
+    [ObservableProperty] private string _diagnosisText = string.Empty;
+
     [ObservableProperty] private bool _provaActive;
 
     [ObservableProperty] private string _provaTimerText = string.Empty;
@@ -934,6 +936,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _recSignal = _recInstance?.SignalSeconds;
         _signalFired = false;
         SignalVisible = _recSignal is not null;
+        DiagnosisText = string.Empty;
         SignalActive = false;
         SignalText = "Aguarde o sinal…";
         BarInside = true;
@@ -1232,7 +1235,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ShowScore(result.Score);
         bool isRecord = IsNewRecord(_recEx!.Name, result.Score.Total);
         var withRef = all.Select(s => (s.T, cal.Percent(s.Raw), curve.ValueAt(s.T))).ToList();
-        if (!SaveAttemptDb(result.Number, result.Score, withRef))
+        // Diagnóstico só em exercícios de desenho fixo ou sorteado; reação tem dica própria.
+        IReadOnlyList<string> diag = _recEx is not null && !_recEx.IsReaction
+            ? Diagnosis.Analyze(pct, curve.ValueAt, _recTolerance)
+            : Array.Empty<string>();
+        DiagnosisText = diag.Count == 0 ? string.Empty : "Diagnóstico: " + string.Join(" ", diag);
+        ScoreResult scoreToSave = result.Score with { Tips = diag.Concat(result.Score.Tips).ToList() };
+        if (!SaveAttemptDb(result.Number, scoreToSave, withRef))
         {
             AddHistory(result, _recEx!);
         }
