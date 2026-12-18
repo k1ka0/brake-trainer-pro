@@ -86,6 +86,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private SpeechCueSpeaker? _speaker;
     private List<Point> _ghostPts = new();
     private bool _sessionProva;
+    private bool _sessionMemoria;
+    /// <summary>Tentativa sem feedback visual ou sonoro de pressão: prova, ou memória depois da repetição inicial.</summary>
+    private bool _blindAttempt;
     /// <summary>Treinador de voz ativo. Em modo prova fica nulo: nenhum aviso é falado.</summary>
     private CoachEngine? ActiveCoach => _sessionProva ? null : _coach;
     private string _ghostNote = string.Empty;
@@ -175,6 +178,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _barInside = true;
 
     [ObservableProperty] private bool _provaMode;
+
+    [ObservableProperty] private bool _memoriaMode;
 
     [ObservableProperty] private string _diagnosisText = string.Empty;
 
@@ -957,6 +962,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _sessionDbId = 0;
         _sessionProva = ProvaMode && option.Exercise is not null;
+        // Prova já esconde o feedback; memória só vale fora da prova.
+        _sessionMemoria = !_sessionProva && MemoriaMode && option.Exercise is not null;
         ProvaActive = _sessionProva;
         if (_repo is null || SelectedDevice is null)
         {
@@ -973,7 +980,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 _repo.EnsureExercise(ex);
             }
 
-            _sessionDbId = _repo.StartSession(_userDbId, deviceId, calId, option.Exercise?.Id, option.Exercise?.Name ?? option.Name, DateTime.Now, _sessionProva ? "prova" : "treino");
+            _sessionDbId = _repo.StartSession(_userDbId, deviceId, calId, option.Exercise?.Id, option.Exercise?.Name ?? option.Name, DateTime.Now, _sessionProva ? "prova" : _sessionMemoria ? "memoria" : "treino");
         }
         catch (Exception ex)
         {
@@ -1012,12 +1019,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _recIndex = 0;
         _userPts = new List<Point>();
         _errorPts = new List<Point>();
-        _refPts = SampleCurve(curve);
+        int nextNo = _session?.NextAttemptNumber ?? 1;
+        bool hideRef = _sessionMemoria && MemoryMode.ShouldHideReference(nextNo, MemoryMode.DefaultStartRepetition);
+        _blindAttempt = _sessionProva || hideRef;
+        ProvaActive = _blindAttempt;
+        _refPts = hideRef ? new List<Point>() : SampleCurve(curve);
         ActiveCoach?.Reset();
         IsResting = false;
         IsRecording = true;
-        _tone?.Update(PitchMapper.ReferenceHz, AudioTone && !_sessionProva);
-        ProvaTimerText = _sessionProva ? $"Cronômetro: 0,0 s / {curve.Duration:0} s" : string.Empty;
+        _tone?.Update(PitchMapper.ReferenceHz, AudioTone && !_blindAttempt);
+        ProvaTimerText = _blindAttempt ? $"Cronômetro: 0,0 s / {curve.Duration:0} s" : string.Empty;
         LoadGhost();
         IsPaused = false;
         CanExport = false;
@@ -1028,9 +1039,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TrialText = _session is null
             ? $"Treino em andamento: {curve.Name}."
             : $"Tentativa {number} de {total} em andamento: {curve.Name}.";
-        Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts);
+        Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts, hideRef);
         string provaNote = _sessionProva ? " Modo prova: sem avisos, cores nem fantasma; o cronômetro aparece acima." : string.Empty;
-        SetStatus($"Tentativa {number} iniciada. Pise seguindo a curva azul.{_ghostNote}{provaNote}");
+        string memNote = hideRef ? " Modo memória: a referência some nesta tentativa." : string.Empty;
+        string guia = hideRef ? "Sem referência visual nesta tentativa." : "Pise seguindo a curva azul.";
+        SetStatus($"Tentativa {number} iniciada. {guia}{_ghostNote}{provaNote}{memNote}");
     }
 
     [RelayCommand]
@@ -1176,20 +1189,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ActiveCoach?.SpeakNow(CoachCue.Sinal);
             }
 
-            ActiveCoach?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
+            (_blindAttempt ? null : ActiveCoach)?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
             if (globalIndex % PlotDecimation != 0)
             {
                 continue;
             }
 
-            if (!_sessionProva) _userPts.Add(new Point(t, pct));
-            if (_sessionProva) ProvaTimerText = $"Cronômetro: {t:0.0} s / {_recCurve.Duration:0} s";
+            if (!_blindAttempt) _userPts.Add(new Point(t, pct));
+            if (_blindAttempt) ProvaTimerText = $"Cronômetro: {t:0.0} s / {_recCurve.Duration:0} s";
             changed = true;
 
             DeviationZone zone = Deviation.Classify(pct, reference, _recTolerance);
             if (zone != DeviationZone.Inside)
             {
-                if (!_sessionProva) _errorPts.Add(new Point(t, pct));
+                if (!_blindAttempt) _errorPts.Add(new Point(t, pct));
             }
 
             ShowDeviation(pct, reference, zone);
@@ -1215,7 +1228,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _ghostPts = new List<Point>();
         _ghostNote = string.Empty;
-        if (_sessionProva || _repo is null || _recEx is null || _recEx.IsRandom || _recEx.IsReaction)
+        if (_blindAttempt || _repo is null || _recEx is null || _recEx.IsRandom || _recEx.IsReaction)
         {
             return;
         }
@@ -1243,11 +1256,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ShowDeviation(double pct, double reference, DeviationZone zone)
     {
         double diff = pct - reference;
-        if (_sessionProva)
+        if (_blindAttempt)
         {
-            // Prova: nenhum feedback de pressão. Só a curva de referência fica visível.
+            // Prova e memória: nenhum feedback de pressão durante a tentativa.
             _tone?.Silence();
-            DeviationText = "Modo prova: siga a curva azul.";
+            DeviationText = _sessionProva ? "Modo prova: siga a curva azul." : "Modo memória: reproduza a curva.";
             DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
             return;
         }
@@ -1485,7 +1498,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             History.Clear();
             foreach (AttemptRecord a in _repo.ListAttempts(CurrentHistoryFilter()))
             {
-                string nome = a.Mode == "prova" ? a.ExerciseName + " · prova" : a.ExerciseName;
+                string nome = a.Mode switch
+                {
+                    "prova" => a.ExerciseName + " · prova",
+                    "memoria" => a.ExerciseName + " · memória",
+                    _ => a.ExerciseName,
+                };
                 History.Add(new AttemptRow(a.When, nome, a.Pedal, a.Score, FormatIndicators(a.Indicators)));
             }
 

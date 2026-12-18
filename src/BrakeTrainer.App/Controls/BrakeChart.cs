@@ -12,7 +12,8 @@ public sealed record ChartSnapshot(
     IReadOnlyList<Point> Reference,
     IReadOnlyList<Point> User,
     IReadOnlyList<Point> Errors,
-    IReadOnlyList<Point>? Ghost = null);
+    IReadOnlyList<Point>? Ghost = null,
+    bool ReferenceHidden = false);
 
 /// <summary>
 /// Gráfico de frenagem desenhado diretamente (sem biblioteca externa).
@@ -68,6 +69,13 @@ public sealed class BrakeChart : FrameworkElement
         if (_data is null)
         {
             DrawText(dc, "Inicie um treino para ver a curva", new Point(plot.Left + plot.Width / 2, plot.Top + plot.Height / 2), AxisTextBrush, center: true);
+            return;
+        }
+
+        // Modo memória: sem referência nem linha do piloto, só a indicação
+        if (_data.ReferenceHidden)
+        {
+            DrawText(dc, "Modo memória: reproduza a curva de memória", new Point(plot.Left + plot.Width / 2, plot.Top + plot.Height / 2), AxisTextBrush, center: true);
             return;
         }
 

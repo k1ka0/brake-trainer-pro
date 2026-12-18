@@ -90,6 +90,8 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Text="TREINO" VerticalAlignment="Center" Margin="0,0,16,8"/>
                     <ComboBox Width="380" ItemsSource="{Binding TrainingOptions}" SelectedItem="{Binding SelectedOption}"
                               DisplayMemberPath="Name"/>
+                    <CheckBox Content="Modo memória" IsChecked="{Binding MemoriaMode}" VerticalAlignment="Center" Margin="0,0,12,8"
+                              ToolTip="A partir da 3ª tentativa a curva de referência some. Duas primeiras tentativas guiam normalmente."/>
                     <CheckBox Content="Modo prova" IsChecked="{Binding ProvaMode}" VerticalAlignment="Center" Margin="0,0,12,8"
                               ToolTip="Sem avisos de voz, sem tom, sem cores e sem fantasma. Só a curva de referência e o cronômetro."/>
                     <Button Content="Iniciar treino" Command="{Binding StartRecordingCommand}"/>

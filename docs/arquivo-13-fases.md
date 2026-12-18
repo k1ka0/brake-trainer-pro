@@ -2,7 +2,7 @@
 
 Origem: "13. Observações extras para futuro.md". Ordem combinada com o usuário.
 
-## Fase A — Modo memória muscular (em andamento)
+## Fase A — Modo memória muscular (feita)
 - Ativado pela caixa "Modo memória" na tela de Treino (não combina com "Modo prova": a prova já esconde o feedback).
 - Nas duas primeiras tentativas da sessão, tudo funciona como antes, com a curva de referência visível.
 - A partir da 3ª tentativa (constante `MemoryMode.DefaultStartRepetition`), a curva de referência some durante a tentativa: sem linha de referência, sem faixa de tolerância, sem sua linha de pressão, sem avisos de voz, tom, cores ou fantasma. Fica o cronômetro.
@@ -21,3 +21,6 @@ Origem: "13. Observações extras para futuro.md". Ordem combinada com o usuári
 - Tabela comparativa de precisão, estabilidade e consistência entre os dois.
 - Ranking online fica fora desta fase (versão futura, como diz o arquivo).
 - Critério: uma comparação gerada a partir do histórico dos dois perfis, sem depender de rede.
+
+## Status
+- Fase A: feita. Testes de regra (3) e execução no app: tentativas 1 e 2 com referência, tentativa 3 sem referência e sem fantasma. Falta ver o gráfico com o pedal.
