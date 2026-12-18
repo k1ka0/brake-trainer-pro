@@ -29,3 +29,9 @@ Cada fase só avança com os critérios de aceite cumpridos.
 3. Modo prova: sem avisos, sem dicas, com cronômetro (feito: testado no app; falta uso com o pedal).
 4. Diagnóstico com dica de causa após cada tentativa (feito: 4 regras, até 3 dicas, testado no app; limiares a calibrar com o pedal).
 5. Trechos de pista extraídos de telemetria de simulador: importação de .ibt do iRacing feita (leitor, extração e Biblioteca testados; falta testar o botão de escolher arquivo). Ver docs/telemetria.md.
+
+
+## Diferenciais do arquivo 13 (ver docs/arquivo-13-fases.md)
+A. Modo memória muscular (em andamento: referência some a partir da 3ª tentativa).
+B. Consistência de dez frenagens, com curvas sobrepostas e grau de consistência (programada).
+C. Modo competição local entre dois perfis (programada; ranking online fora do escopo).

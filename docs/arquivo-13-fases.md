@@ -1,0 +1,23 @@
+# Diferenciais do arquivo 13 — fases
+
+Origem: "13. Observações extras para futuro.md". Ordem combinada com o usuário.
+
+## Fase A — Modo memória muscular (em andamento)
+- Ativado pela caixa "Modo memória" na tela de Treino (não combina com "Modo prova": a prova já esconde o feedback).
+- Nas duas primeiras tentativas da sessão, tudo funciona como antes, com a curva de referência visível.
+- A partir da 3ª tentativa (constante `MemoryMode.DefaultStartRepetition`), a curva de referência some durante a tentativa: sem linha de referência, sem faixa de tolerância, sem sua linha de pressão, sem avisos de voz, tom, cores ou fantasma. Fica o cronômetro.
+- A nota e o diagnóstico continuam no fim da tentativa.
+- Sessões com memória ficam marcadas como "memoria" no histórico.
+- Critério: uma sessão de 3 tentativas mostra a referência nas duas primeiras e a oculta na terceira.
+
+## Fase B — Consistência de dez frenagens (programada)
+- Exercício de 10 repetições da mesma curva, sem descanso longo.
+- Ao final, as 10 curvas são sobrepostas no gráfico (desenho discreto) e a consistência é calculada pelo desvio médio, ponto a ponto, entre cada tentativa e a média das tentativas.
+- Grau de consistência de 0 a 100, gravado na sessão.
+- Critério: 10 tentativas do mesmo exercício geram o gráfico sobreposto e um grau único.
+
+## Fase C — Modo competição local (programada)
+- Dois perfis de piloto (usuários já existem no banco) fazem o mesmo exercício com os mesmos parâmetros, em sequência.
+- Tabela comparativa de precisão, estabilidade e consistência entre os dois.
+- Ranking online fica fora desta fase (versão futura, como diz o arquivo).
+- Critério: uma comparação gerada a partir do histórico dos dois perfis, sem depender de rede.
