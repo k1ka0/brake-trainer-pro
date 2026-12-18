@@ -26,6 +26,7 @@
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Content="Potenciômetro (posição)" IsChecked="{Binding IsPotentiometer}"/>
                         <RadioButton Content="Célula de carga (força)" IsChecked="{Binding IsLoadCell}"/>
+                        <RadioButton Content="Sensor Hall (posição)" IsChecked="{Binding IsHall}"/>
                     </StackPanel>
                     <TextBlock Text="{Binding KindHelp}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
                 </StackPanel>

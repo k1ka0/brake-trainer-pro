@@ -1,3 +1,8 @@
+## Calibração e sensores (pendente de uso real)
+- [ ] Testar o sensor Hall com hardware real (hoje só existe como tipo; o procedimento é o mesmo do potenciômetro).
+- [ ] Os botões de captura manual (repouso e curso total) continuam na tela; o fluxo guiado é o principal.
+- [ ] Zona morta do fabricante continua adiada, conforme combinado.
+
 # Pendências
 
 Não bloqueiam a fase atual. Serão tratadas no momento indicado.

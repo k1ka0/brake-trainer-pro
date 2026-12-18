@@ -128,6 +128,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _isLoadCell;
 
+    [ObservableProperty] private bool _isHall;
+
     [ObservableProperty] private bool _inverted;
 
     [ObservableProperty] private double _deadzoneLowPercent;
@@ -739,7 +741,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else
         {
             _suppressProfileUpdate = true;
-            IsPotentiometer = true;
+            SetSensor(PedalKind.Potentiometer);
             Inverted = false;
             DeadzoneLowPercent = 0;
             DeadzoneHighPercent = 0;
@@ -763,29 +765,44 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         UpdateAxisRows();
     }
 
-    partial void OnIsLoadCellChanged(bool value)
-    {
-        if (value)
-        {
-            IsPotentiometer = false;
-        }
-        else if (!IsPotentiometer)
-        {
-            IsPotentiometer = true;
-        }
+    partial void OnIsLoadCellChanged(bool value) => OnSensorToggled(PedalKind.LoadCell, value);
 
-        UpdateCalibrationTexts();
+    partial void OnIsPotentiometerChanged(bool value) => OnSensorToggled(PedalKind.Potentiometer, value);
+
+    partial void OnIsHallChanged(bool value) => OnSensorToggled(PedalKind.Hall, value);
+
+    private bool _sensorBusy;
+
+    /// <summary>Exatamente um tipo de sensor fica marcado por vez.</summary>
+    private void SetSensor(PedalKind kind)
+    {
+        _sensorBusy = true;
+        try
+        {
+            IsPotentiometer = kind == PedalKind.Potentiometer;
+            IsLoadCell = kind == PedalKind.LoadCell;
+            IsHall = kind == PedalKind.Hall;
+        }
+        finally
+        {
+            _sensorBusy = false;
+        }
     }
 
-    partial void OnIsPotentiometerChanged(bool value)
+    private void OnSensorToggled(PedalKind kind, bool value)
     {
+        if (_sensorBusy)
+        {
+            return;
+        }
+
         if (value)
         {
-            IsLoadCell = false;
+            SetSensor(kind);
         }
-        else if (!IsLoadCell)
+        else if (!IsPotentiometer && !IsLoadCell && !IsHall)
         {
-            IsLoadCell = true;
+            SetSensor(kind);
         }
 
         UpdateCalibrationTexts();
@@ -797,7 +814,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnDeadzoneHighPercentChanged(double value) => UpdateCalibrationTexts();
 
-    private PedalKind CurrentKind => IsLoadCell ? PedalKind.LoadCell : PedalKind.Potentiometer;
+    private PedalKind CurrentKind => IsLoadCell ? PedalKind.LoadCell : IsHall ? PedalKind.Hall : PedalKind.Potentiometer;
 
     /// <summary>Lê a amostra mais recente e atualiza a interface. Chamado a ~30 Hz pela janela.</summary>
     public void Tick()
@@ -869,7 +886,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         BrakePercent = calibration.Percent(raw);
         BrakePercentText = $"{BrakePercent:0}%";
-        BrakeKindText = CurrentKind == PedalKind.LoadCell ? "Força (célula de carga)" : "Posição (potenciômetro)";
+        BrakeKindText = CurrentKind switch
+        {
+            PedalKind.LoadCell => "Força (célula de carga)",
+            PedalKind.Hall => "Posição (sensor Hall)",
+            _ => "Posição (potenciômetro)",
+        };
 
         if (IsRecording)
         {
@@ -1830,8 +1852,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ApplyProfile(DeviceProfile profile)
     {
         _suppressProfileUpdate = true;
-        IsPotentiometer = profile.Kind == PedalKind.Potentiometer;
-        IsLoadCell = profile.Kind == PedalKind.LoadCell;
+        SetSensor(profile.Kind);
         Inverted = profile.Calibration.Inverted;
         DeadzoneLowPercent = profile.Calibration.DeadzoneLow * 100;
         DeadzoneHighPercent = profile.Calibration.DeadzoneHigh * 100;
@@ -1916,9 +1937,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CalibrationText = RawMin is int min && RawMax is int max
             ? $"0% = {min} · 100% = {max}"
             : "Calibração não definida.";
-        KindHelp = IsLoadCell
-            ? "Célula de carga: o valor representa a força. Em repouso o sinal não é zero. Capture o repouso sem apoiar o pé e o curso total com força máxima."
-            : "Potenciômetro: o valor representa a posição do pedal. Capture o repouso com o pedal solto e o curso total com o pedal até o fim.";
+        const string procedimento = "A calibração é igual para todos os sensores: pise o pedal até o fim e segure (100%), depois solte (0%).";
+        KindHelp = CurrentKind switch
+        {
+            PedalKind.LoadCell => "Célula de carga: o valor é força, e em repouso não é zero. " + procedimento,
+            PedalKind.Hall => "Sensor Hall (sem contato): o valor é a posição do pedal, como o potenciômetro. " + procedimento,
+            _ => "Potenciômetro: o valor é a posição do pedal. " + procedimento,
+        };
     }
 
     private void SetStatus(string message, bool isError = false)

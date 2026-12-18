@@ -2,13 +2,13 @@ namespace BrakeTrainer.Core.Calibration;
 
 public enum CalibrationPhase
 {
-    /// <summary>Aguardando o pedal ficar solto e estável.</summary>
-    Rest,
-
-    /// <summary>Repouso capturado. Aguardando o pedal chegar ao fim e ficar estável.</summary>
+    /// <summary>Aguardando o pedal chegar até o fim e ficar estável (100%).</summary>
     Full,
 
-    /// <summary>Calibração completa. RawMin e RawMax estão definidos.</summary>
+    /// <summary>Curso total capturado. Aguardando o pedal ser solto e ficar estável (0%).</summary>
+    Rest,
+
+    /// <summary>Calibração completa. RawMin (0%) e RawMax (100%) estão definidos.</summary>
     Done,
 }
 
@@ -36,7 +36,7 @@ public sealed class GuidedCalibrator
         _minTravel = minTravel;
     }
 
-    public CalibrationPhase Phase { get; private set; } = CalibrationPhase.Rest;
+    public CalibrationPhase Phase { get; private set; } = CalibrationPhase.Full;
 
     public int RawMin { get; private set; }
 
@@ -45,14 +45,14 @@ public sealed class GuidedCalibrator
     /// <summary>Instrução para o usuário, de acordo com a fase atual.</summary>
     public string Instruction => Phase switch
     {
-        CalibrationPhase.Rest => "Solte o pedal e mantenha parado por 1 segundo.",
         CalibrationPhase.Full => "Pise o pedal até o fim e segure por 1 segundo.",
+        CalibrationPhase.Rest => "Solte o pedal e deixe parado por 1 segundo.",
         _ => "Calibração concluída. Revise os valores e salve o perfil.",
     };
 
     public void Restart()
     {
-        Phase = CalibrationPhase.Rest;
+        Phase = CalibrationPhase.Full;
         _window.Clear();
     }
 
@@ -73,15 +73,15 @@ public sealed class GuidedCalibrator
         }
 
         int median = Median(_window.Select(s => s.Raw));
-        if (Phase == CalibrationPhase.Rest)
-        {
-            RawMin = median;
-            Phase = CalibrationPhase.Full;
-            _window.Clear();
-        }
-        else if (Math.Abs(median - RawMin) >= _minTravel)
+        if (Phase == CalibrationPhase.Full)
         {
             RawMax = median;
+            Phase = CalibrationPhase.Rest;
+            _window.Clear();
+        }
+        else if (Math.Abs(median - RawMax) >= _minTravel)
+        {
+            RawMin = median;
             Phase = CalibrationPhase.Done;
             _window.Clear();
         }
