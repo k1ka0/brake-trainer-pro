@@ -34,4 +34,4 @@ Cada fase só avança com os critérios de aceite cumpridos.
 ## Diferenciais do arquivo 13 (ver docs/arquivo-13-fases.md)
 A. Modo memória muscular (em andamento: referência some a partir da 3ª tentativa).
 B. Consistência de dez frenagens, com curvas sobrepostas e grau de consistência (programada).
-C. Modo competição local entre dois perfis (programada; ranking online fora do escopo).
+C. Modo competição local entre dois perfis (adiada: não é necessária no momento; ideia registrada em docs/arquivo-13-fases.md).

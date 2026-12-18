@@ -16,7 +16,7 @@ Origem: "13. Observações extras para futuro.md". Ordem combinada com o usuári
 - Grau de consistência de 0 a 100, gravado na sessão.
 - Critério: 10 tentativas do mesmo exercício geram o gráfico sobreposto e um grau único.
 
-## Fase C — Modo competição local (programada)
+## Fase C — Modo competição local (adiada, não necessária no momento)
 - Somente perfis locais: dois pilotos no mesmo computador, com histórico separado. Nada online.
 - Dois perfis de piloto (usuários já existem no banco) fazem o mesmo exercício com os mesmos parâmetros, em sequência.
 - Tabela comparativa de precisão, estabilidade e consistência entre os dois.
@@ -31,3 +31,8 @@ Origem: "13. Observações extras para futuro.md". Ordem combinada com o usuári
 - Nota = 100 − 5 × desvio médio (pp) entre cada tentativa e a média. Valores de partida em `docs/pontuacao.md`/`ConsistencyScore`.
 - Gravada na sessão (migração v3). Curvas sobrepostas no gráfico ao final.
 - Testes: 6 de consistência + 1 de persistência. No app (modo demo): 10 tentativas, nota 0 (desvio de 31,8 pp da onda simulada), gráfico sobreposto não inspecionado visualmente.
+
+## Decisão sobre a fase C
+- Adiada por decisão do usuário: não é necessária agora.
+- A ideia fica registrada: dois perfis locais no mesmo computador, com histórico separado e tabela comparativa de precisão, estabilidade e consistência. Sem nada online.
+- Retomar só se o usuário pedir.
