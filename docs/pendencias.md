@@ -20,6 +20,12 @@ Não bloqueiam a fase atual. Serão tratadas no momento indicado.
 - Escolha da biblioteca de gráficos para a Fase 2 (candidata: ScottPlot 5 para WPF, a verificar).
 - Assinatura de código do instalador (custo; evita alerta do SmartScreen). Decidir até a Fase 10.
 
+## Trechos de pista (opção 3, pendente de uso real)
+- [ ] Testar o botão "Importar telemetria (.ibt)" pela janela de escolher arquivo (a automação não consegue clicar no diálogo nativo; testado o caminho sem o diálogo).
+- [ ] Escolha de volta: hoje pega a primeira volta completa com frenagem. Dar ao usuário a escolha da volta.
+- [ ] Treinar os trechos com o pedal e calibrar a tolerância (5 pp, valor de partida).
+- [ ] Confirmar a licença de qualquer arquivo de terceiros antes de compartilhar, e não incluir arquivos de terceiros no programa.
+
 ## Diagnóstico (opção 5, pendente de uso real)
 - [ ] Calibrar os limiares com o pedal real: atraso (1,5 s), oscilação (4 pp) e a média que dispara a dica (tolerância). Os valores são de partida.
 - [ ] Verificado no app só com o modo demo, cuja onda oscila de propósito (o diagnóstico acusou a oscilação).

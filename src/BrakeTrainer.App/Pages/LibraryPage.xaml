@@ -3,7 +3,9 @@
         <StackPanel>
             <TextBlock Text="Biblioteca de treinos" FontSize="26" FontWeight="SemiBold"/>
             <TextBlock Text="Escolha um exercício. Exercícios em JSON geram nota; curvas livres não."
-                       Foreground="{StaticResource MutedBrush}" Margin="0,0,0,20"/>
+                       Foreground="{StaticResource MutedBrush}" Margin="0,0,0,12"/>
+            <Button Content="Importar telemetria (.ibt)" HorizontalAlignment="Left" Margin="0,0,0,20"
+                    Command="{Binding ImportTelemetryCommand}"/>
             <Border Style="{StaticResource Panel}" Margin="0,0,0,20">
                 <StackPanel>
                     <TextBlock Style="{StaticResource SectionTitle}" Text="AJUSTAR O EXERCÍCIO SELECIONADO"/>

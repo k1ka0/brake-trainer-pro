@@ -14,6 +14,7 @@ using BrakeTrainer.Core.Career;
 using BrakeTrainer.App.Audio;
 using BrakeTrainer.Core.Recording;
 using BrakeTrainer.Core.Training;
+using BrakeTrainer.Core.Telemetry;
 using BrakeTrainer.App.Controls;
 using BrakeTrainer.Core.Exercises;
 using BrakeTrainer.Core.Scoring;
@@ -449,6 +450,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             SetStatus($"Exercício inválido: {ex.Message}", isError: true);
         }
 
+        // Trechos importados de telemetria ficam em pastas por pista, na pasta de dados do usuário.
+        string trechosRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BrakeTrainerPro", "trechos");
+        if (Directory.Exists(trechosRoot))
+        {
+            foreach (string sub in Directory.GetDirectories(trechosRoot).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    _baseList.AddRange(ExerciseLoader.LoadDirectory(sub));
+                }
+                catch (InvalidDataException ex)
+                {
+                    SetStatus($"Trecho inválido em {Path.GetFileName(sub)}: {ex.Message}", isError: true);
+                }
+            }
+        }
+
         RebuildOptions(null);
     }
 
@@ -596,6 +615,52 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (IOException ex)
         {
             EditStatus = $"Não foi possível salvar: {ex.Message}";
+        }
+    }
+
+    /// <summary>Importa um arquivo .ibt do iRacing: extrai as frenagens da primeira volta completa e vira exercícios.</summary>
+    [RelayCommand]
+    private void ImportTelemetry()
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Escolha um arquivo de telemetria do iRacing",
+            Filter = "Telemetria do iRacing (*.ibt)|*.ibt",
+        };
+        if (dialog.ShowDialog() != true)
+        {
+            return;
+        }
+
+        try
+        {
+            string track = BrakeZoneExtractor.TrackFromFileName(dialog.FileName);
+            var found = BrakeZoneExtractor.FirstLapWithBraking(IbtReader.ReadSamples(dialog.FileName));
+            if (found is null)
+            {
+                SetStatus("Nenhuma volta completa com frenagem neste arquivo.", isError: true);
+                return;
+            }
+
+            string slug = BrakeZoneExtractor.Slug(track);
+            string dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BrakeTrainerPro", "trechos", slug);
+            Directory.CreateDirectory(dir);
+            int index = 1;
+            foreach (BrakeZone zone in found.Value.Zones)
+            {
+                File.WriteAllText(Path.Combine(dir, $"{slug}-{index:00}.json"),
+                    BrakeZoneExtractor.ToExerciseJson(zone, track, index, slug));
+                index++;
+            }
+
+            LoadExercises();
+            SetStatus($"{found.Value.Zones.Count} frenagens importadas de {track} (volta {found.Value.Lap}). Estão na Biblioteca.");
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            SetStatus($"Não foi possível importar: {ex.Message}", isError: true);
         }
     }
 
