@@ -1,3 +1,8 @@
+## Importação de telemetria
+- [x] Volta mais rápida limpa (D32). Corrigido o caso do Road Atlanta, que pegava uma volta com saltos.
+- [ ] Voltas de box ou com bandeira amarela podem ser limpas mas não representativas; a mais rápida reduz o risco, não elimina.
+- [ ] Nome da pista vem do nome do arquivo e inclui a configuração (ex.: "oschersleben gp", "roadatlanta full").
+
 ## Modo interativo (etapa 2, pendente de pedal real)
 - [ ] Testar com o pedal real: a escala (100% = desaceleração máxima do piloto) pode precisar de ajuste.
 - [ ] Fantasma no modo interativo é o da melhor tentativa por tempo, não por posição.

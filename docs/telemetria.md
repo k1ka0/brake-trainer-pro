@@ -7,6 +7,11 @@
 
 O nome da pista sai do arquivo do iRacing (`carro_pista data hora.ibt`).
 
+## Qual volta é importada
+- A volta mais rápida entre as voltas limpas do arquivo (D32). Voltas com salto de posição, que misturam passagens, são descartadas.
+- A mensagem de importação mostra o número da volta e o tempo usado.
+- Importações antigas podem ter sido feitas com outra volta. Reimporte para usar a mais rápida.
+
 ## Mapa e replay
 - Ao importar, o app também grava o traçado da volta em `%LOCALAPPDATA%\BrakeTrainerPro\tracados\<pista>.json`.
 - Em Treino, um treino importado mostra o mapa acima do gráfico e o botão **Replay da frenagem**.

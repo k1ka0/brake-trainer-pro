@@ -31,6 +31,7 @@
 | D29 | A referência e a pontuação do modo interativo usam a pressão do piloto na posição onde o carro está (curva por tempo calculada pela posição). O gráfico segue em tempo. | Mantém o gráfico e o ponto de início e fim da frenagem como no treino normal, mas com o carro na posição real. |
 | D30 | Corrigido: o gráfico não redesenhava. `ChartSnapshot` é um record (compara por valor) e reusa as mesmas listas, então a troca era vista como igual e a tela não era avisada. Agora a atualização notifica `Chart` explicitamente. | Afetava todos os treinos. |
 | D31 | O painel de treino fica em `ScrollViewer`. | Com o mapa de 240 px, o gráfico ficou com ~65 px numa janela de 880 px. |
+| D32 | Importação usa a volta mais rápida entre as voltas limpas. Volta limpa: posição na pista entre 0–5% e 95–100%, sem recuo maior que 0,5% nem salto maior que 1% entre amostras. | Volta referência tem que ser de uma volta real. Volta que mistura saída do box ou passagens gera trechos errados (caso do Road Atlanta). |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)

@@ -128,7 +128,7 @@ public class TrackReplayTests
             return;
         }
 
-        var found = BrakeZoneExtractor.FirstLapWithBraking(IbtReader.ReadSamples(real).ToList());
+        var found = BrakeZoneExtractor.FastestLapWithBraking(IbtReader.ReadSamples(real).ToList());
         Assert.NotNull(found);
         var lap = IbtReader.ReadSamples(real).Where(s => s.Lap == found!.Value.Lap).ToList();
         var replay = TrackReplay.FromLap(lap);

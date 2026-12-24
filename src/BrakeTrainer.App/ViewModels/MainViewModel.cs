@@ -777,7 +777,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             string track = BrakeZoneExtractor.TrackFromFileName(dialog.FileName);
             var all = IbtReader.ReadSamples(dialog.FileName).ToList();
-            var found = BrakeZoneExtractor.FirstLapWithBraking(all);
+            var found = BrakeZoneExtractor.FastestLapWithBraking(all);
             if (found is null)
             {
                 SetStatus("Nenhuma volta completa com frenagem neste arquivo.", isError: true);
@@ -810,7 +810,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
 
             LoadExercises();
-            SetStatus($"{found.Value.Zones.Count} frenagens importadas de {track} (volta {found.Value.Lap}). Estão na Biblioteca.");
+            SetStatus($"{found.Value.Zones.Count} frenagens importadas da volta {found.Value.Lap} ({found.Value.LapTimeSeconds:0.00} s, a mais rápida limpa) de {track} (volta {found.Value.Lap}). Estão na Biblioteca.");
         }
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException)
         {

@@ -212,7 +212,7 @@ public class IbtTests : IDisposable
     {
         string path = Path.Combine(_dir, "escolha.ibt");
         IbtWriter.Write(path, Lap(1, 100, 0, 0.5).Concat(Lap(2, 120)));
-        var result = BrakeZoneExtractor.FirstLapWithBraking(IbtReader.ReadSamples(path));
+        var result = BrakeZoneExtractor.FastestLapWithBraking(IbtReader.ReadSamples(path));
         Assert.NotNull(result);
         Assert.Equal(2, result!.Value.Lap);
         Assert.Single(result.Value.Zones);

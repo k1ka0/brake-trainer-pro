@@ -21,9 +21,34 @@ public static class BrakeZoneExtractor
     public const double TailSeconds = 0.3;
     public const double TargetHz = 20.0;
 
-    /// <summary>Volta completa: a posição na pista vai do início (perto de 0) ao fim (perto de 1).</summary>
-    public static bool IsCompleteLap(IReadOnlyList<IbtSample> lap) =>
-        lap.Count > 10 && lap.Min(s => s.LapDistPct) < 0.05 && lap.Max(s => s.LapDistPct) > 0.95;
+    /// <summary>Salto de posição (fração da pista) que marca a volta como suja: ~40 m numa pista de 4 km.</summary>
+    public const double MaxJumpPct = 0.01;
+
+    /// <summary>Recuo de posição (fração da pista) tolerado entre duas amostras.</summary>
+    public const double MaxBackwardPct = 0.005;
+
+    /// <summary>
+    /// Volta limpa: a posição na pista começa perto de 0 (até 5%), termina perto de 1 (a partir de 95%) e sobe de forma contínua.
+    /// Voltas que misturam várias passagens (saída do box, sessões paradas) têm saltos e são descartadas.
+    /// </summary>
+    public static bool IsCompleteLap(IReadOnlyList<IbtSample> lap)
+    {
+        if (lap.Count <= 10 || lap.Min(s => s.LapDistPct) > 0.05 || lap.Max(s => s.LapDistPct) < 0.95)
+        {
+            return false;
+        }
+
+        for (int i = 1; i < lap.Count; i++)
+        {
+            double d = lap[i].LapDistPct - lap[i - 1].LapDistPct;
+            if (d < -MaxBackwardPct || d > MaxJumpPct)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     public static IReadOnlyList<BrakeZone> Extract(IReadOnlyList<IbtSample> lap)
     {
@@ -125,17 +150,37 @@ public static class BrakeZoneExtractor
         return points;
     }
 
-    /// <summary>Primeira volta completa que tem frenagem. Nulo se nenhuma tiver.</summary>
-    public static (int Lap, IReadOnlyList<BrakeZone> Zones)? FirstLapWithBraking(IEnumerable<IbtSample> samples)
+    /// <summary>
+    /// Volta limpa mais rápida que tem frenagem. Nulo se nenhuma volta limpa tiver frenagem.
+    /// O tempo é a diferença entre a primeira e a última amostra da volta.
+    /// </summary>
+    public static (int Lap, IReadOnlyList<BrakeZone> Zones, double LapTimeSeconds)? FastestLapWithBraking(IEnumerable<IbtSample> samples)
     {
+        (int Lap, IReadOnlyList<BrakeZone> Zones, double LapTimeSeconds)? best = null;
         foreach (var g in samples.GroupBy(s => s.Lap))
         {
             var lap = g.ToList();
+            if (!IsCompleteLap(lap))
+            {
+                continue;
+            }
+
+            double time = lap.Max(s => s.SessionTime) - lap.Min(s => s.SessionTime);
+            if (best is not null && time >= best.Value.LapTimeSeconds)
+            {
+                continue;
+            }
+
             var zones = Extract(lap);
-            if (zones.Count > 0) return (g.Key, zones);
+            if (zones.Count == 0)
+            {
+                continue;
+            }
+
+            best = (g.Key, zones, time);
         }
 
-        return null;
+        return best;
     }
 
     /// <summary>
