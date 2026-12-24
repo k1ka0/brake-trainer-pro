@@ -100,6 +100,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private double _replayStartT;
     private double _replayEndT;
     private TrackReplay? _replayTrack;
+
+    // Modo interativo (trechos importados): o carro anda conforme o pedal.
+    private bool _recInteractive;
+    private InteractiveSetup? _recSetup;
+    private TrackReplay? _recTrack;
+    private CarModel? _car;
+    private double _interactivePct;
+    private bool _interactiveRefVisible;
     private TonePlayer? _tone;
     private CoachEngine? _coach;
     private long _countdownEndTicks;
@@ -204,6 +212,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _replayLabel = "Replay da frenagem";
 
     [ObservableProperty] private bool _replaying;
+
+    /// <summary>Liga o carro controlado pelo pedal nos trechos importados (ignorado nos demais treinos).</summary>
+    [ObservableProperty] private bool _interactiveMode;
+
+    /// <summary>Verdadeiro quando o treino selecionado tem pista (mapa visível).</summary>
+    public bool HasTrack => MapState is not null;
+
+    partial void OnMapStateChanged(TrackMapState? value) => OnPropertyChanged(nameof(HasTrack));
 
     [ObservableProperty] private bool _signalVisible;
 
@@ -1160,6 +1176,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // Sorteio e reação: cada tentativa tem o seu desenho. Demais exercícios usam o JSON direto.
         _recInstance = _recEx is null ? null : ExerciseInstantiator.Instantiate(_recEx, Random.Shared.Next());
         ReferenceCurve curve = _recInstance is null ? _recOption.Curve : _recInstance.Concrete.ToReferenceCurve();
+        SetupInteractive();
+        if (_recInteractive && _recSetup is { } window)
+        {
+            // Duração fixa pela janela; a referência real é calculada pela posição do carro.
+            curve = new ReferenceCurve(curve.Name, new[]
+            {
+                new CurvePoint(0, 0),
+                new CurvePoint(InteractiveBrake.EstimateDuration(window), 0),
+            });
+        }
         _recSignal = _recInstance?.SignalSeconds;
         _signalFired = false;
         SignalVisible = _recSignal is not null;
@@ -1178,7 +1204,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         bool hideRef = _sessionMemoria && MemoryMode.ShouldHideReference(nextNo, MemoryMode.DefaultStartRepetition);
         _blindAttempt = _sessionProva || hideRef;
         ProvaActive = _blindAttempt;
-        _refPts = hideRef ? new List<Point>() : SampleCurve(curve);
+        _interactiveRefVisible = !hideRef;
+        _refPts = _recInteractive || hideRef ? new List<Point>() : SampleCurve(curve);
         ActiveCoach?.Reset();
         IsResting = false;
         IsRecording = true;
@@ -1194,6 +1221,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         TrialText = _session is null
             ? $"Treino em andamento: {curve.Name}."
             : $"Tentativa {number} de {total} em andamento: {curve.Name}.";
+        if (_recInteractive && _recSetup is { } entry)
+        {
+            TrialText += $" Modo interativo: o carro chega à curva a {entry.EntrySpeedMs * 3.6:0} km/h. Pedal 100% = {entry.MaxDecelMs2:0.0} m/s² de desaceleração.";
+            UpdateInteractiveView();
+        }
         Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts, hideRef);
         string provaNote = _sessionProva ? " Modo prova: sem avisos, cores nem fantasma; o cronômetro aparece acima." : string.Empty;
         string memNote = hideRef ? " Modo memória: a referência some nesta tentativa." : string.Empty;
@@ -1335,7 +1367,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             int globalIndex = _recIndex + i;
             var (t, raw) = fresh[i];
             double pct = _recCal.Percent(raw);
-            double reference = _recCurve.ValueAt(t);
+            double reference = _recInteractive && _car is not null && _recSetup is not null
+                ? AdvanceInteractive(t, pct)
+                : _recCurve.ValueAt(t);
             if (_recSignal is double sig && !_signalFired && t >= sig)
             {
                 _signalFired = true;
@@ -1350,6 +1384,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 continue;
             }
 
+            if (_recInteractive && _interactiveRefVisible && !_blindAttempt) _refPts.Add(new Point(t, reference));
             if (!_blindAttempt) _userPts.Add(new Point(t, pct));
             if (_blindAttempt) ProvaTimerText = $"Cronômetro: {t:0.0} s / {_recCurve.Duration:0} s";
             changed = true;
@@ -1367,6 +1402,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (changed)
         {
             Chart = new ChartSnapshot(_recCurve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts);
+            // O snapshot é um record que compara por valor e reusa as mesmas listas: sem este aviso a tela não redesenha.
+            OnPropertyChanged(nameof(Chart));
+        }
+
+        if (_recInteractive && _car is not null)
+        {
+            UpdateInteractiveView();
+            if (_car.Finished)
+            {
+                _recording.Stop();
+            }
         }
 
         if (!_recording.IsActive)
@@ -1438,6 +1484,62 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Sentido da referência em torno de t: +1 sobe, −1 desce, 0 estável (limiar 1 pp em 0,5 s).</summary>
+    /// <summary>Prepara o carro para a tentativa (só trechos importados com o modo interativo ligado).</summary>
+    private void SetupInteractive()
+    {
+        _recInteractive = false;
+        _recSetup = null;
+        _recTrack = null;
+        _car = null;
+        _interactivePct = 0;
+        if (!InteractiveMode || _recEx is not { } ex || MapState?.Track is not { } track)
+        {
+            return;
+        }
+
+        if (ex.IsRandom || ex.IsReaction || ex.TrackStartM is not double s || ex.TrackEndM is not double e)
+        {
+            return;
+        }
+
+        InteractiveSetup? setup = InteractiveBrake.Build(track, s, e);
+        if (setup is null)
+        {
+            return;
+        }
+
+        _recInteractive = true;
+        _recSetup = setup;
+        _recTrack = track;
+        _car = new CarModel(setup.EntrySpeedMs, setup.MaxDecelMs2, setup.LengthM);
+    }
+
+    /// <summary>Avança o carro com a amostra do pedal e devolve a pressão de referência na posição atual.</summary>
+    private double AdvanceInteractive(double t, double pct)
+    {
+        _car!.Advance(t, pct);
+        _interactivePct = pct;
+        return InteractiveBrake.RefAt(_recSetup!, _car.Position).Pct;
+    }
+
+    /// <summary>Mostra o carro no mapa e a leitura de velocidade e distância até o fim da zona.</summary>
+    private void UpdateInteractiveView()
+    {
+        if (_car is null || _recSetup is null || _recTrack is null)
+        {
+            return;
+        }
+
+        double d = _recSetup.StartM + _car.Position;
+        if (MapState is not null)
+        {
+            MapState = MapState with { Car = _recTrack.AtDistance(d), CarHeading = _recTrack.HeadingAtDistance(d) };
+        }
+
+        double toZone = Math.Max(0, _recSetup.ZoneEndRelM - _car.Position);
+        ReplayText = $"Carro: {_car.Speed * 3.6:0} km/h · {toZone:0} m até o fim da zona · freio {_interactivePct:0}%";
+    }
+
     private static int ReferenceTrend(ReferenceCurve curve, double t)
     {
         double d = curve.ValueAt(t) - curve.ValueAt(Math.Max(0, t - 0.5));
@@ -1484,6 +1586,25 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         List<(double T, int Raw)> all = _recording.ReadFrom(0);
         var pct = all.Select(s => (s.T, cal.Percent(s.Raw))).ToList();
 
+        ExerciseInstantiator.Instance? interactiveInstance = null;
+        if (_recInteractive && _recSetup is { } window)
+        {
+            // Mesma regra da tentativa ao vivo: o carro é recalculado com as amostras gravadas.
+            IReadOnlyList<double> positions = InteractiveBrake.Simulate(window, pct);
+            ReferenceCurve? live = InteractiveBrake.TimeCurve(curve.Name, window, pct, positions);
+            if (live is not null)
+            {
+                curve = live;
+                _recCurve = live;
+                interactiveInstance = new ExerciseInstantiator.Instance(_recEx!, null, live);
+            }
+
+            if (MapState is not null)
+            {
+                MapState = MapState with { Car = null, CarHeading = null };
+            }
+        }
+
         if (_session is null)
         {
             // Curva livre: uma tentativa, sem nota. Ainda assim fica registrada no histórico.
@@ -1500,7 +1621,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         SignalVisible = false;
-        AttemptResult result = _session.Record(pct, _recInstance ?? ExerciseInstantiator.Instantiate(_recEx!, 0));
+        AttemptResult result = _session.Record(pct, interactiveInstance ?? _recInstance ?? ExerciseInstantiator.Instantiate(_recEx!, 0));
         ShowScore(result.Score);
         _sessionSamples.Add(pct);
         bool isRecord = IsNewRecord(_recEx!.Name, result.Score.Total);

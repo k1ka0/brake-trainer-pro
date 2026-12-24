@@ -79,6 +79,7 @@
 
         <!-- Curva e controles do treino -->
         <Border Style="{StaticResource Panel}" Grid.Row="1">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -101,6 +102,7 @@
                     <Button Content="Finalizar" Command="{Binding StopRecordingCommand}" IsEnabled="{Binding IsSessionActive}"/>
                     <Button Content="Exportar CSV" Command="{Binding ExportCsvCommand}" IsEnabled="{Binding CanExport}"/>
                     <Button Content="{Binding ReplayLabel}" Command="{Binding ToggleReplayCommand}"/>
+                    <CheckBox Content="Modo interativo (carro reage ao pedal)" IsChecked="{Binding InteractiveMode}" IsEnabled="{Binding HasTrack}" VerticalAlignment="Center" Margin="12,0,0,0"/>
                 </WrapPanel>
                 <StackPanel Grid.Row="1">
                     <TextBlock Text="{Binding DiagnosisText}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,6"/>
@@ -129,6 +131,7 @@
                     <TextBlock Text="{Binding TrialText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
                 </StackPanel>
             </Grid>
+            </ScrollViewer>
         </Border>
     </Grid>
 </UserControl>

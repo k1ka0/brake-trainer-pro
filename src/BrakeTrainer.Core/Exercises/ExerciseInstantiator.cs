@@ -13,7 +13,8 @@ public static class ExerciseInstantiator
 
     /// <param name="Concrete">Exercício de curva pronto para gravar e pontuar.</param>
     /// <param name="SignalSeconds">Instante do sinal (só na reação). Nulo nos demais tipos.</param>
-    public sealed record Instance(ExerciseDefinition Concrete, double? SignalSeconds);
+    /// <param name="Interactive">Curva de referência pela posição do carro (modo interativo). Nulo nos demais.</param>
+    public sealed record Instance(ExerciseDefinition Concrete, double? SignalSeconds, ReferenceCurve? Interactive = null);
 
     public static Instance Instantiate(ExerciseDefinition ex, int seed)
     {

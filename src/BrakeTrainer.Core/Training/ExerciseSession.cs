@@ -61,7 +61,9 @@ public sealed class ExerciseSession
     private ScoreResult Score(IReadOnlyList<(double T, double Pct)> samples, ExerciseInstantiator.Instance instance, IReadOnlyList<double>? means) =>
         instance.SignalSeconds is double signal
             ? ReactionScorer.Score(samples, Exercise, signal, means)
-            : ExerciseScorer.Score(samples, instance.Concrete, means);
+            : instance.Interactive is { } live
+                ? CurveScorer.ScoreAgainst(samples, live, live.Duration, instance.Concrete, means)
+                : ExerciseScorer.Score(samples, instance.Concrete, means);
 
     /// <summary>Resumo para a tela: notas das tentativas, média e melhor nota.</summary>
     public string Summary()

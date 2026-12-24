@@ -92,6 +92,14 @@ public sealed record TrackReplay(
         return Math.Atan2(b.X - a.X, b.Y - a.Y);
     }
 
+    /// <summary>Direção do traçado na distância d, em radianos (0 = norte, sentido horário).</summary>
+    public double HeadingAtDistance(double d)
+    {
+        ReplaySample a = AtDistance(d - 1);
+        ReplaySample b = AtDistance(d + 1);
+        return Math.Atan2(b.X - a.X, b.Y - a.Y);
+    }
+
     public string ToJson() => JsonSerializer.Serialize(this, Options);
 
     /// <summary>Lê um traçado salvo. Nulo se o conteúdo for inválido ou tiver menos de 2 pontos.</summary>

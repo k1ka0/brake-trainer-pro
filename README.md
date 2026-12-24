@@ -25,7 +25,7 @@ Todas as fases planejadas do MVP e as melhorias combinadas com o usuário estão
   - Diagnóstico após cada tentativa, com até três dicas de causa (começou tarde, acima ou abaixo da curva, soltou rápido ou devagar, oscilou).
 - **Histórico (SQLite):** cada tentativa é gravada ao terminar, com recordes por exercício, filtros, exportação CSV e exclusão com confirmação.
 - **Carreira:** nível (Iniciante a Pro), conquistas, desafio do dia e sessão recomendada.
-- **Importar telemetria:** lê arquivos `.ibt` do iRacing e cria um trecho por frenagem da primeira volta completa. Os trechos importados mostram o mapa da pista com replay da frenagem.
+- **Importar telemetria:** lê arquivos `.ibt` do iRacing e cria um trecho por frenagem da primeira volta completa. Os trechos importados mostram o mapa da pista com replay da frenagem e um **modo interativo**: o carro chega à curva na velocidade do piloto de referência e a velocidade cai conforme o seu pedal (100% = desaceleração máxima do piloto).
 
 ## Requisitos
 - Windows 10 ou 11 (x64).

@@ -1,4 +1,5 @@
 using BrakeTrainer.Core.Exercises;
+using BrakeTrainer.Core.Training;
 
 namespace BrakeTrainer.Core.Scoring;
 
@@ -12,10 +13,18 @@ public static class CurveScorer
     public static ScoreResult Score(
         IReadOnlyList<(double T, double Pct)> samples,
         ExerciseDefinition ex,
+        IReadOnlyList<double>? attemptMeanErrors = null) =>
+        ScoreAgainst(samples, ex.ToReferenceCurve(), ex.TotalSeconds, ex, attemptMeanErrors);
+
+    /// <summary>Pontua contra uma curva dada (ex.: referência pela posição do carro no modo interativo).</summary>
+    public static ScoreResult ScoreAgainst(
+        IReadOnlyList<(double T, double Pct)> samples,
+        ReferenceCurve curve,
+        double totalSeconds,
+        ExerciseDefinition ex,
         IReadOnlyList<double>? attemptMeanErrors = null)
     {
-        var curve = ex.ToReferenceCurve();
-        double[] s = FixedPressureScorer.SmoothedGrid(samples, ex.TotalSeconds);
+        double[] s = FixedPressureScorer.SmoothedGrid(samples, totalSeconds);
         int n = s.Length;
         var d = new double[n];   // erro com sinal: pressão − referência
 

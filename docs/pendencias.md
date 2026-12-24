@@ -1,3 +1,11 @@
+## Modo interativo (etapa 2, pendente de pedal real)
+- [ ] Testar com o pedal real: a escala (100% = desaceleração máxima do piloto) pode precisar de ajuste.
+- [ ] Fantasma no modo interativo é o da melhor tentativa por tempo, não por posição.
+- [ ] Sem aceleração: o carro só desacelera. Não há como acelerar nem seguir a velocidade do piloto fora da zona.
+- [ ] Nota 0 no modo demo é esperado (o demo sobe e desce o pedal sem seguir a referência).
+- [ ] Limite de 15 m/s² e piso de 3 m/s² são chutes iniciais; calibrar com pilotos.
+- [ ] Modo interativo com sessão de repetições: testado só com uma tentativa; falta confirmar a consistência entre tentativas.
+
 ## Mapa e replay (etapa 1 do modo interativo, pendente de uso real)
 - [ ] Verificar com o pedal se o replay ajuda a entender a frenagem (hoje é só visualização, sem pontuação).
 - [ ] Zona de 8 m a 97% da pista (Oulton Fosters) foi descartada: freio com pouco deslocamento. Confirmar se é a regra certa para curvas lentas.
