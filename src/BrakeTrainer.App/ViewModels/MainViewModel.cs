@@ -107,6 +107,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private TrackReplay? _recTrack;
     private CarModel? _car;
     private double _interactivePct;
+    private readonly List<ColorSegment> _colorSegs = new();
     private bool _interactiveRefVisible;
     private TonePlayer? _tone;
     private CoachEngine? _coach;
@@ -206,6 +207,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _provaTimerText = string.Empty;
 
     [ObservableProperty] private TrackMapState? _mapState;
+
+    /// <summary>Vista 2D da pista (modo interativo). Nula quando o treino não tem pista.</summary>
+    [ObservableProperty] private Track2DState? _track2D;
 
     [ObservableProperty] private string _replayText = string.Empty;
 
@@ -558,6 +562,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StopReplay();
         ReplayText = string.Empty;
         MapState = null;
+        Track2D = null;
         if (ex is null || ex.Track is not string slug || ex.TrackStartM is not double zoneStart || ex.TrackEndM is not double zoneEnd)
         {
             return;
@@ -575,6 +580,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (track is not null)
         {
             MapState = new TrackMapState(track, zoneStart, zoneEnd, null, null);
+            Track2D = new Track2DState(track, zoneStart, zoneEnd, null, null, Array.Empty<ColorSegment>());
         }
     }
 
@@ -1177,6 +1183,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _recInstance = _recEx is null ? null : ExerciseInstantiator.Instantiate(_recEx, Random.Shared.Next());
         ReferenceCurve curve = _recInstance is null ? _recOption.Curve : _recInstance.Concrete.ToReferenceCurve();
         SetupInteractive();
+        _colorSegs.Clear();
         if (_recInteractive && _recSetup is { } window)
         {
             // Duração fixa pela janela; a referência real é calculada pela posição do carro.
@@ -1379,6 +1386,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
 
             (_blindAttempt ? null : ActiveCoach)?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
+            // Cor da linha: verde dentro da tolerância, vermelho fora. Prova e memória não mostram cor.
+            if (_recInteractive && _car is not null && _recSetup is not null && !_blindAttempt)
+            {
+                AddColorSample(_recSetup.StartM + _car.Position, Deviation.Classify(pct, reference, _recTolerance) == DeviationZone.Inside);
+            }
             if (globalIndex % PlotDecimation != 0)
             {
                 continue;
@@ -1484,6 +1496,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Sentido da referência em torno de t: +1 sobe, −1 desce, 0 estável (limiar 1 pp em 0,5 s).</summary>
+    /// <summary>Acrescenta a posição atual ao trecho colorido, unindo com o anterior quando a cor é a mesma.</summary>
+    private void AddColorSample(double d, bool good)
+    {
+        if (_colorSegs.Count == 0)
+        {
+            _colorSegs.Add(new ColorSegment(d, d, good));
+            return;
+        }
+
+        ColorSegment last = _colorSegs[^1];
+        if (last.Good == good)
+        {
+            _colorSegs[^1] = last with { EndM = d };
+        }
+        else
+        {
+            _colorSegs.Add(new ColorSegment(last.EndM, d, good));
+        }
+    }
+
     /// <summary>Prepara o carro para a tentativa (só trechos importados com o modo interativo ligado).</summary>
     private void SetupInteractive()
     {
@@ -1535,6 +1567,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             MapState = MapState with { Car = _recTrack.AtDistance(d), CarHeading = _recTrack.HeadingAtDistance(d) };
         }
+
+        Track2D = new Track2DState(
+            _recTrack,
+            _recSetup.StartM + _recSetup.ZoneStartRelM,
+            _recSetup.StartM + _recSetup.ZoneEndRelM,
+            d,
+            _recTrack.HeadingAtDistance(d),
+            _colorSegs.ToList());
 
         double toZone = Math.Max(0, _recSetup.ZoneEndRelM - _car.Position);
         ReplayText = $"Carro: {_car.Speed * 3.6:0} km/h · {toZone:0} m até o fim da zona · freio {_interactivePct:0}%";

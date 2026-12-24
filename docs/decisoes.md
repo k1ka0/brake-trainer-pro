@@ -32,6 +32,8 @@
 | D30 | Corrigido: o gráfico não redesenhava. `ChartSnapshot` é um record (compara por valor) e reusa as mesmas listas, então a troca era vista como igual e a tela não era avisada. Agora a atualização notifica `Chart` explicitamente. | Afetava todos os treinos. |
 | D31 | O painel de treino fica em `ScrollViewer`. | Com o mapa de 240 px, o gráfico ficou com ~65 px numa janela de 880 px. |
 | D32 | Importação usa a volta mais rápida entre as voltas limpas. Volta limpa: posição na pista entre 0–5% e 95–100%, sem recuo maior que 0,5% nem salto maior que 1% entre amostras. | Volta referência tem que ser de uma volta real. Volta que mistura saída do box ou passagens gera trechos errados (caso do Road Atlanta). |
+| D33 | Vista 2D simbólica no modo interativo, ao lado do mapa (não substitui). Faixa de 4,5 m (2,5 carros), carro de 1,8 × 4,5 m, câmera a 60 m do carro. Desenhada em metros da pista e transformada para a tela, então vale para qualquer traçado importado. Traçado suavizado só para desenho (média de 7 amostras). | Visual de jogo sem física. A largura é simbólica, não vem da telemetria. |
+| D34 | Cor da linha na vista 2D: verde quando a pressão está dentro da tolerância, vermelho fora, marcada na posição do carro no momento. Prova e memória não mostram cor. | O usuário vê o erro enquanto freia, sem depender do gráfico. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)

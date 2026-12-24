@@ -111,7 +111,7 @@
                     <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"
                                Text="Azul: referência · Faixa azul: tolerância · Verde: sua pressão · Vermelho: fora da tolerância"/>
                 </StackPanel>
-                <!-- Mapa da pista: só aparece para treinos importados de telemetria -->
+                <!-- Mapa da pista e vista 2D: só aparecem para treinos importados de telemetria -->
                 <StackPanel Grid.Row="2" Margin="0,0,0,8">
                     <StackPanel.Style>
                         <Style TargetType="StackPanel">
@@ -122,8 +122,27 @@
                             </Style.Triggers>
                         </Style>
                     </StackPanel.Style>
-                    <ctl:TrackMap x:Name="MapView" Height="240"/>
-                    <TextBlock Text="{Binding ReplayText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <ctl:TrackMap x:Name="MapView" Height="300"/>
+                            <TextBlock Text="{Binding ReplayText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ctl:TrackView2D x:Name="TrackView" Grid.Column="1" Width="420" Height="300" Margin="8,0,0,0">
+                            <ctl:TrackView2D.Style>
+                                <Style TargetType="ctl:TrackView2D">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding InteractiveMode}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ctl:TrackView2D.Style>
+                        </ctl:TrackView2D>
+                    </Grid>
                 </StackPanel>
                 <ctl:BrakeChart x:Name="ChartView" Grid.Row="3" MinHeight="220"/>
                 <StackPanel Grid.Row="4" Margin="0,8,0,0">

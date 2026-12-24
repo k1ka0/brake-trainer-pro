@@ -1,3 +1,9 @@
+## Vista 2D (modo interativo)
+- [ ] Testar com o pedal real: a cor muda conforme a pressão, mas a tolerância ainda não foi conferida com o SIMSONN.
+- [ ] Carro pequeno em tela pequena: ajustar o raio da câmera ou o tamanho se faltar legibilidade.
+- [ ] Traçado suavizado só para desenho; a posição do carro usa o traçado bruto (diferença de centímetros a poucos metros).
+- [ ] Vista 2D não tem cor no modo prova e memória (de propósito).
+
 ## Importação de telemetria
 - [x] Volta mais rápida limpa (D32). Corrigido o caso do Road Atlanta, que pegava uma volta com saltos.
 - [ ] Voltas de box ou com bandeira amarela podem ser limpas mas não representativas; a mais rápida reduz o risco, não elimina.
