@@ -96,6 +96,8 @@
                               ToolTip="A partir da 3ª tentativa a curva de referência some. Duas primeiras tentativas guiam normalmente."/>
                     <CheckBox Content="Modo prova" IsChecked="{Binding ProvaMode}" VerticalAlignment="Center" Margin="0,0,12,8"
                               ToolTip="Sem avisos de voz, sem tom, sem cores e sem fantasma. Só a curva de referência e o cronômetro."/>
+                    <CheckBox Content="Mostrar fantasma" IsChecked="{Binding ShowGhost}" VerticalAlignment="Center" Margin="0,0,12,8"
+                              ToolTip="Mostra no gráfico a sua melhor tentativa deste treino (linha tracejada)."/>
                     <Button Content="Iniciar treino" Command="{Binding StartRecordingCommand}"/>
                     <Button Content="{Binding PauseLabel}" Command="{Binding TogglePauseCommand}" IsEnabled="{Binding IsRecording}"/>
                     <Button Content="Reiniciar tentativa" Command="{Binding RestartAttemptCommand}" IsEnabled="{Binding IsRecording}"/>

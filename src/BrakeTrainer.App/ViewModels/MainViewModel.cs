@@ -222,6 +222,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Liga o carro controlado pelo pedal nos trechos importados (ignorado nos demais treinos).</summary>
     [ObservableProperty] private bool _interactiveMode = true;
 
+    /// <summary>Mostra no gráfico a sua melhor tentativa deste treino (linha tracejada). Desligado por padrão.</summary>
+    [ObservableProperty] private bool _showGhost;
+
     /// <summary>Verdadeiro quando o treino selecionado tem pista (mapa visível).</summary>
     public bool HasTrack => MapState is not null;
 
@@ -556,6 +559,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         LoadEditor(value?.Exercise);
         LoadTrack(value?.Exercise);
+        ClearChartWhenIdle();
+    }
+
+    partial void OnInteractiveModeChanged(bool value) => ClearChartWhenIdle();
+
+    partial void OnShowGhostChanged(bool value) => ClearChartWhenIdle();
+
+    partial void OnProvaModeChanged(bool value) => ClearChartWhenIdle();
+
+    partial void OnMemoriaModeChanged(bool value) => ClearChartWhenIdle();
+
+    /// <summary>Some com o gráfico da tentativa anterior quando nada está rodando: o que ficou na tela não corresponde mais ao treino escolhido.</summary>
+    private void ClearChartWhenIdle()
+    {
+        if (!IsRecording)
+        {
+            Chart = null;
+        }
     }
 
     /// <summary>Carrega o traçado da pista quando o treino veio de telemetria importada.</summary>
@@ -1061,6 +1082,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (IsSessionActive)
         {
+            // Sessão com repetições: o botão começa a próxima tentativa (com contagem), uma de cada vez.
+            if (!IsRecording && _session is { HasRemainingAttempts: true })
+            {
+                StartCountdown();
+            }
+
             return;
         }
 
@@ -1456,7 +1483,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _ghostPts = new List<Point>();
         _ghostNote = string.Empty;
-        if (_blindAttempt || _repo is null || _recEx is null || _recEx.IsRandom || _recEx.IsReaction)
+        if (!ShowGhost || _blindAttempt || _repo is null || _recEx is null || _recEx.IsRandom || _recEx.IsReaction)
         {
             return;
         }
@@ -1696,15 +1723,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_session.HasRemainingAttempts)
         {
             AnnounceAttemptEnd(isRecord, result.Score.Total, last: false);
+            // Não começa a próxima sozinha: o usuário clica em Iniciar treino.
+            int next = _session.NextAttemptNumber;
+            int total = _session.Repetitions;
             if (_session.Exercise.RestSeconds > 0)
             {
                 IsResting = true;
                 _restEndTicks = Stopwatch.GetTimestamp() + (long)(_session.Exercise.RestSeconds * Stopwatch.Frequency);
-                SetStatus($"Tentativa {result.Number} concluída. Descanso antes da próxima.");
+                SetStatus($"Tentativa {result.Number} concluída. Descanso; depois clique em Iniciar treino ({next} de {total}).");
             }
             else
             {
-                BeginAttempt();
+                SetStatus($"Tentativa {result.Number} concluída. Clique em Iniciar treino para a tentativa {next} de {total}.");
             }
         }
         else
@@ -1762,7 +1792,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        StartCountdown();
+        // Descanso acabou: espera o usuário clicar em Iniciar treino.
+        IsResting = false;
+        DeviationText = "Descanso terminado.";
+        DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
+        SetStatus("Descanso terminado. Clique em Iniciar treino para a próxima tentativa.");
     }
 
     private bool SaveAttemptDb(int number, ScoreResult? score, IReadOnlyList<(double T, double Pressure, double Reference)> samples)
