@@ -17,6 +17,7 @@ public enum CoachCue
     NovoRecorde,
     Finalizado,
     Sinal,
+    Concluido,
 }
 
 public static class CuePhrases
@@ -38,6 +39,7 @@ public static class CuePhrases
         CoachCue.NovoRecorde => "Novo recorde!",
         CoachCue.Finalizado => "Treino concluído.",
         CoachCue.Sinal => "Freie!",
+        CoachCue.Concluido => "Concluído.",
         _ => string.Empty,
     };
 }

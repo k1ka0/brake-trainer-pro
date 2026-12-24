@@ -1452,7 +1452,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ActiveCoach?.SpeakNow(CoachCue.Sinal);
             }
 
-            (_blindAttempt ? null : ActiveCoach)?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
+            (_blindAttempt || !CoachActive(t) ? null : ActiveCoach)?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
             if (_recInteractive)
             {
                 _pedalDown = pct >= PressPct;
@@ -1573,6 +1573,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Sentido da referência em torno de t: +1 sobe, −1 desce, 0 estável (limiar 1 pp em 0,5 s).</summary>
+    /// <summary>
+    /// Verdadeiro enquanto a referência ainda vale. Depois do fim da curva (ou depois que o carro para/chega ao fim),
+    /// o coach não corrige mais a pressão: senão fala "Aumente a pressão" quando o usuário já soltou o freio.
+    /// </summary>
+    private bool CoachActive(double t)
+    {
+        if (_recInteractive && _car is not null)
+        {
+            double? done = _car.ReachedEndT ?? _car.StoppedAtT;
+            return done is not double d || t <= d;
+        }
+
+        return _recCurve is null || t <= _recCurve.Duration;
+    }
+
     /// <summary>
     /// Tentativa interativa acaba depois que o carro chega ao fim da janela ou para, e o freio fica solto por 2,5 s.
     /// Com o pedal apertado a tentativa continua, mesmo com o carro parado.
@@ -1842,6 +1857,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else if (total is double t && t >= 90)
         {
             ActiveCoach.SpeakNow(CoachCue.Excelente);
+        }
+        else
+        {
+            ActiveCoach.SpeakNow(CoachCue.Concluido);
         }
     }
 
