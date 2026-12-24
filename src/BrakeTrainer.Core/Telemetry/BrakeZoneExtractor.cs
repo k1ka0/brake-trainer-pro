@@ -3,7 +3,7 @@ using System.Globalization;
 namespace BrakeTrainer.Core.Telemetry;
 
 /// <summary>Uma frenagem extraída de uma volta: curva de pressão em segundos desde o início do trecho.</summary>
-public sealed record BrakeZone(int Lap, double StartLapPct, double Duration, IReadOnlyList<(double T, double Pct)> Curve);
+public sealed record BrakeZone(int Lap, double StartLapPct, double Duration, IReadOnlyList<(double T, double Pct)> Curve, double StartLapM = double.NaN, double EndLapM = double.NaN);
 
 /// <summary>
 /// Acha as frenagens numa volta completa. Uma frenagem começa quando o freio passa de OnPct
@@ -13,6 +13,7 @@ public sealed record BrakeZone(int Lap, double StartLapPct, double Duration, IRe
 public static class BrakeZoneExtractor
 {
     public const double OnPct = 5.0;
+    public const double MinZoneLengthM = 10.0;
     public const double MergeGapSeconds = 0.15;
     public const double MinDurationSeconds = 0.5;
     public const double MaxDurationSeconds = 10.0;
@@ -68,6 +69,13 @@ public static class BrakeZoneExtractor
             double braking = lap[r.To].SessionTime - lap[r.From].SessionTime;
             if (braking < MinDurationSeconds) continue;
 
+            // Freio aplicado com o carro parado (box, largada) não é frenagem: a distância não muda.
+            if (!double.IsNaN(lap[r.From].LapDistM) && !double.IsNaN(lap[r.To].LapDistM)
+                && lap[r.To].LapDistM - lap[r.From].LapDistM < MinZoneLengthM)
+            {
+                continue;
+            }
+
             double t0 = lap[r.From].SessionTime - LeadSeconds;
             double t1 = lap[r.To].SessionTime + TailSeconds;
             if (t1 - t0 > MaxDurationSeconds + LeadSeconds + TailSeconds) continue;
@@ -83,7 +91,9 @@ public static class BrakeZoneExtractor
                 Lap: window[0].Lap,
                 StartLapPct: lap[r.From].LapDistPct,
                 Duration: curve[^1].T,
-                Curve: curve));
+                Curve: curve,
+                StartLapM: lap[r.From].LapDistM,
+                EndLapM: lap[r.To].LapDistM));
         }
 
         return zones;
@@ -165,7 +175,7 @@ public static class BrakeZoneExtractor
     /// Monta o JSON de um exercício de curva a partir de uma frenagem. O resultado passa pelo mesmo
     /// carregador dos demais exercícios (ExerciseLoader.Parse), então entra na biblioteca sem tratamento especial.
     /// </summary>
-    public static string ToExerciseJson(BrakeZone zone, string track, int index, string slug)
+    private static string ToExerciseJsonBase(BrakeZone zone, string track, int index, string slug)
     {
         string pts = string.Join(",", zone.Curve.Select(p =>
             $"{{\"tempo\":{p.T.ToString(CultureInfo.InvariantCulture)},\"pressao\":{p.Pct.ToString(CultureInfo.InvariantCulture)}}}"));
@@ -182,6 +192,21 @@ public static class BrakeZoneExtractor
             "\"tipo\":\"curva\"," +
             $"\"curva\":[{pts}]," +
             "\"repeticoes\":3,\"descansoSegundos\":5}";
+    }
+
+    /// <summary>
+    /// JSON do exercício. Quando a zona tem posição na volta, inclui pista, início e fim (metros) para o mapa.
+    /// </summary>
+    public static string ToExerciseJson(BrakeZone zone, string track, int index, string slug)
+    {
+        string json = ToExerciseJsonBase(zone, track, index, slug).TrimEnd();
+        if (double.IsNaN(zone.StartLapM) || double.IsNaN(zone.EndLapM))
+        {
+            return json;
+        }
+
+        string extra = $",\"pista\":\"{slug}\",\"inicioPistaM\":{zone.StartLapM.ToString(CultureInfo.InvariantCulture)},\"fimPistaM\":{zone.EndLapM.ToString(CultureInfo.InvariantCulture)}";
+        return json.Substring(0, json.Length - 1) + extra + "}";
     }
 
     private static string Escape(string s) => s.Replace("\\", "\\\\").Replace("\"", "\\\"");

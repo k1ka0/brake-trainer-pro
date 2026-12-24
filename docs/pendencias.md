@@ -1,3 +1,9 @@
+## Mapa e replay (etapa 1 do modo interativo, pendente de uso real)
+- [ ] Verificar com o pedal se o replay ajuda a entender a frenagem (hoje é só visualização, sem pontuação).
+- [ ] Zona de 8 m a 97% da pista (Oulton Fosters) foi descartada: freio com pouco deslocamento. Confirmar se é a regra certa para curvas lentas.
+- [ ] Voltas que cruzam a linha de chegada: o replay começa 150 m antes da zona e não trata a virada da volta (zonas perto do início da volta ficam sem janela completa).
+- [ ] Escala fixa de 130 m de raio no mapa; ajustar se faltar contexto em retas longas.
+
 ## Calibração e sensores (pendente de uso real)
 - [ ] Testar o sensor Hall com hardware real (hoje só existe como tipo; o procedimento é o mesmo do potenciômetro).
 - [ ] Os botões de captura manual (repouso e curso total) continuam na tela; o fluxo guiado é o principal.

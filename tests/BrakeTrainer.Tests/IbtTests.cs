@@ -217,4 +217,23 @@ public class IbtTests : IDisposable
         Assert.Equal(2, result!.Value.Lap);
         Assert.Single(result.Value.Zones);
     }
+
+    [Fact]
+    public void Freio_com_o_carro_parado_nao_vira_frenagem()
+    {
+        // 10 s de volta a 60 Hz; entre 1 s e 2 s o freio está em 80%, mas a distância não muda (carro parado).
+        var lap = new List<(double T, int Lap, double Dist, double Brake)>();
+        int n = 600;
+        for (int i = 0; i < n; i++)
+        {
+            double pct = i / (double)n;
+            bool stopped = i >= 60 && i < 120;
+            double dist = 2600 * (stopped ? 60 / (double)n : pct);
+            lap.Add((i / 60.0, 1, pct, stopped ? 0.8 : 0));
+        }
+        var samples = lap.Select(s => new IbtSample(s.T, s.Lap, s.Dist, s.Brake, double.NaN, double.NaN, 0,
+            2600 * (s.T >= 1 && s.T < 2 ? 60 / 600.0 : s.Dist / 2600.0) * 2600)).ToList();
+        Assert.True(BrakeZoneExtractor.IsCompleteLap(samples));
+        Assert.Empty(BrakeZoneExtractor.Extract(samples));
+    }
 }

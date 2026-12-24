@@ -1,13 +1,24 @@
 namespace BrakeTrainer.Core.Telemetry;
 
-/// <summary>Um instante da telemetria: só os canais que a extração de trechos usa.</summary>
-public sealed record IbtSample(double SessionTime, int Lap, double LapDistPct, double Brake);
+/// <summary>
+/// Um instante da telemetria. Lat, Lon, velocidade (m/s) e distância na volta (m) são NaN
+/// quando o arquivo não tem esses canais.
+/// </summary>
+public sealed record IbtSample(
+    double SessionTime,
+    int Lap,
+    double LapDistPct,
+    double Brake,
+    double Lat = double.NaN,
+    double Lon = double.NaN,
+    double SpeedMs = double.NaN,
+    double LapDistM = double.NaN);
 
 /// <summary>
 /// Leitor de arquivos .ibt do iRacing (gravados em Documents\iRacing\telemetry com Alt+L).
 /// Segue o layout documentado pelo SDK: cabeçalho de 112 bytes, subcabeçalho de disco de 32 bytes,
 /// um descritor de 144 bytes por variável e linhas de dados de tamanho fixo.
-/// Só lê as variáveis necessárias e não carrega o arquivo inteiro na memória.
+/// Lê só os canais necessários e não carrega o arquivo inteiro na memória.
 /// </summary>
 public static class IbtReader
 {
@@ -49,6 +60,10 @@ public static class IbtReader
         var lap = Need(vars, "Lap", TypeInt);
         var lapDist = Need(vars, "LapDistPct", TypeFloat);
         var brake = Need(vars, "Brake", TypeFloat);
+        var lat = Optional(vars, "Lat");
+        var lon = Optional(vars, "Lon");
+        var speed = Optional(vars, "Speed");
+        var lapDistM = Optional(vars, "LapDist");
 
         fs.Position = telemetryOffset;
         long available = (fs.Length - telemetryOffset) / bufLen;
@@ -62,7 +77,11 @@ public static class IbtReader
                 Double(row, sessionTime.Offset),
                 Int32(row, lap.Offset),
                 Single(row, lapDist.Offset),
-                Single(row, brake.Offset));
+                Single(row, brake.Offset),
+                Number(row, lat),
+                Number(row, lon),
+                Number(row, speed),
+                Number(row, lapDistM));
         }
     }
 
@@ -79,6 +98,25 @@ public static class IbtReader
         }
 
         return v;
+    }
+
+    private static (int Type, int Offset)? Optional(Dictionary<string, (int Type, int Offset)> vars, string name) =>
+        vars.TryGetValue(name, out var v) ? v : null;
+
+    private static double Number(byte[] row, (int Type, int Offset)? v)
+    {
+        if (v is not { } x)
+        {
+            return double.NaN;
+        }
+
+        return x.Type switch
+        {
+            TypeDouble => Double(row, x.Offset),
+            TypeFloat => Single(row, x.Offset),
+            TypeInt => Int32(row, x.Offset),
+            _ => double.NaN,
+        };
     }
 
     private static byte[] ReadExact(BinaryReader br, int count, string what)

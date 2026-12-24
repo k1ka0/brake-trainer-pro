@@ -28,6 +28,7 @@ public partial class TrainingPage : UserControl
         {
             _vm.PropertyChanged += OnViewModelChanged;
             ChartView.SetData(_vm.Chart);
+            MapView.SetData(_vm.MapState);
             UpdateBar();
         }
     }
@@ -41,6 +42,10 @@ public partial class TrainingPage : UserControl
         else if (e.PropertyName == nameof(MainViewModel.Chart) && _vm is not null)
         {
             ChartView.SetData(_vm.Chart);
+        }
+        else if (e.PropertyName == nameof(MainViewModel.MapState) && _vm is not null)
+        {
+            MapView.SetData(_vm.MapState);
         }
     }
 

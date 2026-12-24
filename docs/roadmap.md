@@ -35,3 +35,10 @@ Cada fase só avança com os critérios de aceite cumpridos.
 A. Modo memória muscular: **feito** (referência some a partir da 3ª tentativa).
 B. Consistência de dez frenagens, com curvas sobrepostas e grau de consistência: **feito**.
 C. Modo competição local entre dois perfis (adiada: não é necessária no momento; ideia registrada em docs/arquivo-13-fases.md).
+
+
+## Modo interativo em trechos importados (plano B aprovado)
+Vale só para treinos importados de telemetria. Os demais treinos seguem como estão.
+- **Etapa 1, mapa e replay: feita.** Mapa acima do gráfico (traçado cinza, zona azul, carro verde). Botão "Replay da frenagem" leva o carro de 150 m antes da zona até 60 m depois, com velocidade e freio na tela. Testado no app com o arquivo real de Oulton Fosters.
+- **Etapa 2, carro controlado pelo pedal: próxima.** O carro chega à curva na velocidade de entrada e a velocidade responde ao seu pedal. Pedal de 100% = a maior desaceleração do piloto de referência, sem chute de g. O gráfico passa a mostrar pressão por distância na pista, e a pontuação compara a pressão na mesma posição.
+- **Etapa 3, polimento:** sequência de curvas, câmera e som de motor simples.

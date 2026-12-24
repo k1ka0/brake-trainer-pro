@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
+using System.Windows.Threading;
 using System.Windows.Media;
 using BrakeTrainer.Core.Calibration;
 using BrakeTrainer.Core.Input;
@@ -93,6 +94,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Treinador de voz ativo. Em modo prova fica nulo: nenhum aviso é falado.</summary>
     private CoachEngine? ActiveCoach => _sessionProva ? null : _coach;
     private string _ghostNote = string.Empty;
+    private readonly Dictionary<string, TrackReplay?> _trackCache = new();
+    private DispatcherTimer? _replayTimer;
+    private long _replayClock;
+    private double _replayStartT;
+    private double _replayEndT;
+    private TrackReplay? _replayTrack;
     private TonePlayer? _tone;
     private CoachEngine? _coach;
     private long _countdownEndTicks;
@@ -189,6 +196,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _provaActive;
 
     [ObservableProperty] private string _provaTimerText = string.Empty;
+
+    [ObservableProperty] private TrackMapState? _mapState;
+
+    [ObservableProperty] private string _replayText = string.Empty;
+
+    [ObservableProperty] private string _replayLabel = "Replay da frenagem";
+
+    [ObservableProperty] private bool _replaying;
 
     [ObservableProperty] private bool _signalVisible;
 
@@ -515,7 +530,109 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    partial void OnSelectedOptionChanged(TrainingOption? value) => LoadEditor(value?.Exercise);
+    partial void OnSelectedOptionChanged(TrainingOption? value)
+    {
+        LoadEditor(value?.Exercise);
+        LoadTrack(value?.Exercise);
+    }
+
+    /// <summary>Carrega o traçado da pista quando o treino veio de telemetria importada.</summary>
+    private void LoadTrack(ExerciseDefinition? ex)
+    {
+        StopReplay();
+        ReplayText = string.Empty;
+        MapState = null;
+        if (ex is null || ex.Track is not string slug || ex.TrackStartM is not double zoneStart || ex.TrackEndM is not double zoneEnd)
+        {
+            return;
+        }
+
+        if (!_trackCache.TryGetValue(slug, out TrackReplay? track))
+        {
+            string path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "BrakeTrainerPro", "tracados", slug + ".json");
+            track = File.Exists(path) ? TrackReplay.FromJson(File.ReadAllText(path)) : null;
+            _trackCache[slug] = track;
+        }
+
+        if (track is not null)
+        {
+            MapState = new TrackMapState(track, zoneStart, zoneEnd, null, null);
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleReplay()
+    {
+        if (Replaying)
+        {
+            StopReplay();
+            return;
+        }
+
+        if (MapState is not { } map)
+        {
+            SetStatus("O replay está disponível para treinos importados de telemetria.", isError: true);
+            return;
+        }
+
+        if (IsRecording)
+        {
+            SetStatus("Pare a tentativa antes de ver o replay.", isError: true);
+            return;
+        }
+
+        _replayTrack = map.Track;
+        // Começa 150 m antes da zona e termina 60 m depois.
+        _replayStartT = map.Track.TimeAtDistance(Math.Max(0, map.ZoneStartM - 150));
+        _replayEndT = map.Track.TimeAtDistance(map.ZoneEndM + 60);
+        _replayClock = Stopwatch.GetTimestamp();
+        _replayTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _replayTimer.Tick += (_, _) => ReplayStep();
+        _replayTimer.Start();
+        Replaying = true;
+        ReplayLabel = "Parar replay";
+        ReplayStep();
+    }
+
+    private void ReplayStep()
+    {
+        if (_replayTrack is null || MapState is null)
+        {
+            StopReplay();
+            return;
+        }
+
+        double t = _replayStartT + (Stopwatch.GetTimestamp() - _replayClock) / (double)Stopwatch.Frequency;
+        if (t >= _replayEndT)
+        {
+            StopReplay();
+            return;
+        }
+
+        ReplaySample car = _replayTrack.AtTime(t);
+        MapState = MapState with { Car = car, CarHeading = _replayTrack.HeadingAt(t) };
+        ReplayText = $"Replay: {car.SpeedKmh:0} km/h · freio {car.BrakePct:0}%";
+    }
+
+    private void StopReplay()
+    {
+        if (_replayTimer is not null)
+        {
+            _replayTimer.Stop();
+            _replayTimer = null;
+        }
+
+        bool wasReplaying = Replaying;
+        Replaying = false;
+        ReplayLabel = "Replay da frenagem";
+        if (wasReplaying && MapState is not null)
+        {
+            MapState = MapState with { Car = null, CarHeading = null };
+            ReplayText = "Replay encerrado.";
+        }
+    }
 
     private void LoadEditor(ExerciseDefinition? ex)
     {
@@ -643,7 +760,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         try
         {
             string track = BrakeZoneExtractor.TrackFromFileName(dialog.FileName);
-            var found = BrakeZoneExtractor.FirstLapWithBraking(IbtReader.ReadSamples(dialog.FileName));
+            var all = IbtReader.ReadSamples(dialog.FileName).ToList();
+            var found = BrakeZoneExtractor.FirstLapWithBraking(all);
             if (found is null)
             {
                 SetStatus("Nenhuma volta completa com frenagem neste arquivo.", isError: true);
@@ -661,6 +779,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 File.WriteAllText(Path.Combine(dir, $"{slug}-{index:00}.json"),
                     BrakeZoneExtractor.ToExerciseJson(zone, track, index, slug));
                 index++;
+            }
+
+            // Traçado da volta para o mapa: fica fora da pasta de trechos, que é lida como exercícios.
+            TrackReplay? replay = TrackReplay.FromLap(all.Where(s => s.Lap == found.Value.Lap).ToList());
+            if (replay is not null)
+            {
+                string tracados = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "BrakeTrainerPro", "tracados");
+                Directory.CreateDirectory(tracados);
+                File.WriteAllText(Path.Combine(tracados, slug + ".json"), replay.ToJson());
+                _trackCache.Remove(slug);
             }
 
             LoadExercises();
@@ -1015,6 +1145,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Começa a gravação de uma tentativa com a configuração atual.</summary>
     private void BeginAttempt()
     {
+        StopReplay();
         AxisCalibration? cal = CurrentCalibrationOrNull();
         int axisIndex = _reader is null || SelectedAxis is null
             ? -1

@@ -83,6 +83,7 @@
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
@@ -99,6 +100,7 @@
                     <Button Content="Reiniciar tentativa" Command="{Binding RestartAttemptCommand}" IsEnabled="{Binding IsRecording}"/>
                     <Button Content="Finalizar" Command="{Binding StopRecordingCommand}" IsEnabled="{Binding IsSessionActive}"/>
                     <Button Content="Exportar CSV" Command="{Binding ExportCsvCommand}" IsEnabled="{Binding CanExport}"/>
+                    <Button Content="{Binding ReplayLabel}" Command="{Binding ToggleReplayCommand}"/>
                 </WrapPanel>
                 <StackPanel Grid.Row="1">
                     <TextBlock Text="{Binding DiagnosisText}" TextWrapping="Wrap" FontSize="13" Foreground="{StaticResource AccentBrush}" Margin="0,0,0,6"/>
@@ -107,8 +109,22 @@
                     <TextBlock FontSize="11" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,6"
                                Text="Azul: referência · Faixa azul: tolerância · Verde: sua pressão · Vermelho: fora da tolerância"/>
                 </StackPanel>
-                <ctl:BrakeChart x:Name="ChartView" Grid.Row="2" MinHeight="220"/>
-                <StackPanel Grid.Row="3" Margin="0,8,0,0">
+                <!-- Mapa da pista: só aparece para treinos importados de telemetria -->
+                <StackPanel Grid.Row="2" Margin="0,0,0,8">
+                    <StackPanel.Style>
+                        <Style TargetType="StackPanel">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding MapState}" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </StackPanel.Style>
+                    <ctl:TrackMap x:Name="MapView" Height="240"/>
+                    <TextBlock Text="{Binding ReplayText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0"/>
+                </StackPanel>
+                <ctl:BrakeChart x:Name="ChartView" Grid.Row="3" MinHeight="220"/>
+                <StackPanel Grid.Row="4" Margin="0,8,0,0">
                     <TextBlock Text="{Binding DeviationText}" FontWeight="SemiBold" Foreground="{Binding DeviationBrush}"/>
                     <TextBlock Text="{Binding TrialText}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
                 </StackPanel>

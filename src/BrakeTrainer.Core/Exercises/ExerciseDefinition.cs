@@ -35,7 +35,10 @@ public sealed record ExerciseDefinition(
     [property: JsonPropertyName("repeticoes")] int Repetitions = 1,
     [property: JsonPropertyName("descansoSegundos")] double RestSeconds = 0,
     [property: JsonPropertyName("sorteio")] SorteioConfig? Sorteio = null,
-    [property: JsonPropertyName("reacao")] ReacaoConfig? Reacao = null)
+    [property: JsonPropertyName("reacao")] ReacaoConfig? Reacao = null,
+    [property: JsonPropertyName("pista")] string? Track = null,
+    [property: JsonPropertyName("inicioPistaM")] double? TrackStartM = null,
+    [property: JsonPropertyName("fimPistaM")] double? TrackEndM = null)
 {
     public bool IsCurve => Type == ExerciseTypes.Curva;
 

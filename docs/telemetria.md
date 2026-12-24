@@ -7,6 +7,12 @@
 
 O nome da pista sai do arquivo do iRacing (`carro_pista data hora.ibt`).
 
+## Mapa e replay
+- Ao importar, o app também grava o traçado da volta em `%LOCALAPPDATA%\BrakeTrainerPro\tracados\<pista>.json`.
+- Em Treino, um treino importado mostra o mapa acima do gráfico e o botão **Replay da frenagem**.
+- Precisa do canal de posição GPS (Lat/Lon) e da distância na volta (LapDist). Arquivos sem eles importam os trechos, mas sem mapa.
+- Importações feitas antes desta etapa não têm mapa: importe o arquivo de novo.
+
 ## Gravar seus próprios arquivos (iRacing)
 - Pressione **Alt+L** no simulador para ligar o registro de telemetria.
 - A cada vez que você entra no carro, um arquivo novo é salvo em `Documents\iRacing\telemetry`.
