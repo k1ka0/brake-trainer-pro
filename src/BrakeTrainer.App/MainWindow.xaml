@@ -21,8 +21,14 @@
                     <TextBlock Text="BRAKE" FontSize="22" FontWeight="Black" Foreground="{StaticResource AccentBrush}"/>
                     <TextBlock Text="TRAINER PRO" FontSize="14" FontWeight="Light"/>
                 </StackPanel>
-                <TextBlock DockPanel.Dock="Bottom" Text="{Binding ApiStatus}" FontSize="11"
-                           Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <TextBlock FontSize="12" Margin="0,0,0,4">
+                        <Hyperlink NavigateUri="https://kick.com/k1ka0" RequestNavigate="Hyperlink_RequestNavigate"
+                                   Foreground="{StaticResource AccentBrush}">Me siga: kick.com/k1ka0</Hyperlink>
+                    </TextBlock>
+                    <TextBlock Text="{Binding ApiStatus}" FontSize="11"
+                               Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+                </StackPanel>
                 <StackPanel>
                     <Button Content="Painel" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="dashboard"/>
                     <Button Content="Biblioteca" HorizontalContentAlignment="Left" Command="{Binding NavigateCommand}" CommandParameter="library"/>
