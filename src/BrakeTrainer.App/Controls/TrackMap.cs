@@ -6,7 +6,7 @@ using BrakeTrainer.Core.Telemetry;
 namespace BrakeTrainer.App.Controls;
 
 /// <summary>Estado do mapa: traçado da volta, zona de frenagem (metros na volta) e carro (nulo quando parado).</summary>
-public sealed record TrackMapState(TrackReplay Track, double ZoneStartM, double ZoneEndM, ReplaySample? Car, double? CarHeading);
+public sealed record TrackMapState(TrackReplay Track, double ZoneStartM, double ZoneEndM, ReplaySample? Car, double? CarHeading, IReadOnlyList<ColorSegment>? Segments = null);
 
 /// <summary>
 /// Mapa da pista acima do gráfico: traçado da volta em cinza, zona de frenagem em azul e o carro.
@@ -21,6 +21,8 @@ public sealed class TrackMap : FrameworkElement
     private static readonly Pen ZonePen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6))), 4));
     private static readonly Brush CarBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88)));
     private static readonly Brush TextBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0xA3)));
+    private static readonly Pen GoodTrailPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88))), 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
+    private static readonly Pen BadTrailPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A))), 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
 
     private TrackMapState? _state;
 
@@ -64,6 +66,21 @@ public sealed class TrackMap : FrameworkElement
             .Select(s => ToScreen(s.X, s.Y))
             .ToList();
         DrawPolyline(dc, zone, ZonePen);
+
+        // Rastro do carro: verde dentro da tolerância, vermelho fora. Fica no mapa porque a vista em perspectiva não mostra o que já passou.
+        foreach (ColorSegment seg in _state.Segments ?? Array.Empty<ColorSegment>())
+        {
+            var trail = new List<Point>();
+            for (double d = seg.StartM; d <= seg.EndM; d += 2)
+            {
+                ReplaySample p = track.AtDistance(d);
+                trail.Add(ToScreen(p.X, p.Y));
+            }
+
+            ReplaySample e = track.AtDistance(seg.EndM);
+            trail.Add(ToScreen(e.X, e.Y));
+            DrawPolyline(dc, trail, seg.Good ? GoodTrailPen : BadTrailPen);
+        }
 
         if (_state.Car is not null && _state.CarHeading is double heading)
         {

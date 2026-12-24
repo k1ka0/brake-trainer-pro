@@ -8,7 +8,7 @@ namespace BrakeTrainer.App.Controls;
 /// <summary>Trecho já percorrido pelo carro, pintado pelo desvio da pressão. Posições em metros na volta.</summary>
 public readonly record struct ColorSegment(double StartM, double EndM, bool Good);
 
-/// <summary>Estado da vista 2D. CarM e CarHeading são nulos quando o carro não está na pista.</summary>
+/// <summary>Estado da vista da pista. CarM é nulo quando o carro ainda não está na pista.</summary>
 public sealed record Track2DState(
     TrackReplay Track,
     double ZoneStartM,
@@ -18,35 +18,49 @@ public sealed record Track2DState(
     IReadOnlyList<ColorSegment> Segments);
 
 /// <summary>
-/// Vista 2D simbólica da pista, de cima, com a câmera seguindo o carro. A faixa tem 2,5 carros de largura.
-/// É desenhada em metros da pista e depois transformada para a tela, então vale para qualquer traçado importado.
-/// Não é simulação física: o carro só anda ao longo do traçado.
+/// Vista em perspectiva atrás do carro, no estilo de corrida: céu, grama, faixa de asfalto com zebras e o carro de trás.
+/// A pista é projetada a partir do traçado importado, então vale para qualquer pista.
+/// Símbolo, não física: a faixa tem 2,5 carros de largura e o carro só anda ao longo do traçado.
 /// </summary>
 public sealed class TrackView2D : FrameworkElement
 {
-    public const double ViewRadiusM = 60;   // ~120 m visíveis: o carro fica legível
-    public const double TrackWidthM = 4.5;   // 2,5 carros de ~1,8 m
-    public const double CarWidthM = 1.8;
-    public const double CarLengthM = 4.5;
-    public const double LineWidthM = 0.9;
-    private const double SampleStepM = 2.0;
+    public const double CameraBackM = 7;      // câmera atrás do carro
+    public const double CameraHeightM = 2.2;  // altura da câmera
+    public const double ViewAheadM = 220;     // até onde a pista é desenhada
+    public const double ViewBehindM = 12;     // um pouco atrás do carro, para não aparecer um buraco
+    public const double HalfWidthM = 2.25;    // faixa de 4,5 m (2,5 carros)
+    public const double KerbM = 0.9;          // largura da zebra
+    public const double StepM = 2.0;          // espaçamento dos segmentos da pista
+    public const double HorizonFrac = 0.40;   // posição do horizonte na altura da vista
+    public const double FocalFrac = 0.9;      // distância focal relativa à largura
     private const int SmoothHalfWindow = 3;
 
-    private static readonly Brush BackgroundBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x0C, 0x0E, 0x11)));
-    private static readonly Brush AsphaltBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x2A, 0x2F, 0x36)));
-    private static readonly Brush ZoneBrush = Frozen(new SolidColorBrush(Color.FromArgb(0x66, 0x3B, 0x82, 0xF6)));
+    private static readonly Brush SkyBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x5E, 0xA8, 0xE0)));
+    private static readonly Brush GrassBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x4E, 0x9A, 0x3A)));
+    private static readonly Brush AsphaltBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x5A, 0x5F, 0x66)));
+    private static readonly Brush KerbRedBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xD4, 0x2A, 0x2A)));
+    private static readonly Brush KerbWhiteBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xF2, 0xF2, 0xF2)));
+    private static readonly Brush ZoneBrush = Frozen(new SolidColorBrush(Color.FromArgb(0xAA, 0x3B, 0x82, 0xF6)));
     private static readonly Brush GoodBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88)));
     private static readonly Brush BadBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A)));
-    private static readonly Brush CarBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xE5, 0xE7, 0xEB)));
+    private static readonly Brush CarBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xD9, 0x2B, 0x2B)));
+    private static readonly Brush CarDarkBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x1B, 0x1E, 0x23)));
+    private static readonly Brush WheelBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x12)));
     private static readonly Brush TextBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0xA3)));
-    private static readonly Pen AsphaltPen = MakePen(AsphaltBrush, TrackWidthM);
-    private static readonly Pen ZonePen = MakePen(ZoneBrush, TrackWidthM);
-    private static readonly Pen GoodPen = MakePen(GoodBrush, LineWidthM);
-    private static readonly Pen BadPen = MakePen(BadBrush, LineWidthM);
+    private static readonly Pen ZonePen = MakePen(ZoneBrush, 4);
+    private static readonly Pen GoodPen = MakePen(GoodBrush, 3);
+    private static readonly Pen BadPen = MakePen(BadBrush, 3);
 
     private Track2DState? _state;
-    private TrackReplay? _geomSource;
-    private StreamGeometry? _trackGeom;
+
+    // Traçado suavizado para o desenho (o GPS é ruidoso). Recalculado só quando a pista muda.
+    private TrackReplay? _src;
+    private double[] _d = Array.Empty<double>();
+    private double[] _x = Array.Empty<double>();
+    private double[] _y = Array.Empty<double>();
+    private double _lap = 1;
+
+    private readonly record struct Cam(double X, double Y, double Fx, double Fy, double Rx, double Ry, double W, double H, double Horizon);
 
     public void SetData(Track2DState? state)
     {
@@ -64,92 +78,135 @@ public sealed class TrackView2D : FrameworkElement
             return;
         }
 
-        dc.DrawRectangle(BackgroundBrush, null, new Rect(0, 0, w, h));
+        double horizon = h * HorizonFrac;
+        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
+        dc.DrawRectangle(SkyBrush, null, new Rect(0, 0, w, horizon));
+        dc.DrawRectangle(GrassBrush, null, new Rect(0, horizon, w, h - horizon));
+
         if (_state is null)
         {
             DrawText(dc, "Escolha um treino importado de telemetria para ver a pista.", w, h);
+            dc.Pop();
             return;
         }
 
-        TrackReplay track = _state.Track;
-        double d = _state.CarM ?? (_state.ZoneStartM + _state.ZoneEndM) / 2;
-        ReplaySample center = track.AtDistance(d);
-        double scale = Math.Min(w, h) / (2 * ViewRadiusM);
-
-        // Desenha em metros da pista; a matriz leva para a tela (y cresce para baixo, por isso o sinal negativo).
-        var toScreen = new MatrixTransform(scale, 0, 0, -scale, w / 2 - center.X * scale, h / 2 + center.Y * scale);
-
-        dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
-        dc.PushTransform(toScreen);
-        dc.DrawGeometry(null, AsphaltPen, TrackGeometry(track));
-        dc.DrawGeometry(null, ZonePen, PathGeometry(track, _state.ZoneStartM, _state.ZoneEndM));
-        foreach (ColorSegment seg in _state.Segments)
+        EnsureSmooth(_state.Track);
+        double carM = _state.CarM ?? (_state.ZoneStartM - 40);
+        (double cx, double cy) = At(carM);
+        (double ax, double ay) = At(carM + 2);
+        (double bx, double by) = At(carM - 2);
+        double tx = ax - bx;
+        double ty = ay - by;
+        double len = Math.Sqrt(tx * tx + ty * ty);
+        if (len < 1e-6)
         {
-            dc.DrawGeometry(null, seg.Good ? GoodPen : BadPen, PathGeometry(track, seg.StartM, seg.EndM));
+            dc.Pop();
+            return;
         }
 
-        if (_state.CarM is double carM && _state.CarHeading is double heading)
+        double fx = tx / len;
+        double fy = ty / len;
+        var cam = new Cam(cx - fx * CameraBackM, cy - fy * CameraBackM, fx, fy, fy, -fx, w, h, horizon);
+
+        DrawRoad(dc, carM, cam);
+        DrawSegments(dc, carM, cam);
+        if (_state.CarM is not null)
         {
-            DrawCar(dc, track.AtDistance(carM), heading);
+            DrawCar(dc, w, h);
         }
 
-        dc.Pop();
         dc.Pop();
     }
 
-    /// <summary>Traçado suavizado para o desenho (o GPS é ruidoso). Cacheado enquanto a pista não muda.</summary>
-    private StreamGeometry TrackGeometry(TrackReplay track)
+    /// <summary>Asfalto e zebras, do mais longe para o mais perto.</summary>
+    private void DrawRoad(DrawingContext dc, double carM, Cam cam)
     {
-        if (_trackGeom is not null && ReferenceEquals(_geomSource, track))
-        {
-            return _trackGeom;
-        }
+        var asphalt = new List<Point[]>();
+        var red = new List<Point[]>();
+        var white = new List<Point[]>();
+        double start = carM - ViewBehindM;
+        int n = (int)((ViewBehindM + ViewAheadM) / StepM);
 
-        IReadOnlyList<ReplaySample> raw = track.Samples;
-        var pts = new List<Point>(raw.Count);
-        for (int i = 0; i < raw.Count; i++)
+        for (int k = n - 1; k >= 0; k--)
         {
-            int a = Math.Max(0, i - SmoothHalfWindow);
-            int b = Math.Min(raw.Count - 1, i + SmoothHalfWindow);
-            double sx = 0;
-            double sy = 0;
-            for (int k = a; k <= b; k++)
+            (double px, double py) = At(start + k * StepM);
+            (double qx, double qy) = At(start + (k + 1) * StepM);
+            double tx = qx - px;
+            double ty = qy - py;
+            double len = Math.Sqrt(tx * tx + ty * ty);
+            if (len < 1e-6)
             {
-                sx += raw[k].X;
-                sy += raw[k].Y;
+                continue;
             }
 
-            int n = b - a + 1;
-            pts.Add(new Point(sx / n, sy / n));
+            // direita da pista neste segmento, mesma convenção do carro: (ty, -tx)
+            double rx = ty / len;
+            double ry = -tx / len;
+            double e = HalfWidthM;
+            double k2 = HalfWidthM + KerbM;
+
+            var pts = new[]
+            {
+                new Point(px - rx * e, py - ry * e), new Point(px + rx * e, py + ry * e),
+                new Point(qx + rx * e, qy + ry * e), new Point(qx - rx * e, qy - ry * e),
+                new Point(px - rx * k2, py - ry * k2), new Point(px - rx * e, py - ry * e),
+                new Point(qx - rx * e, qy - ry * e), new Point(qx - rx * k2, qy - ry * k2),
+                new Point(px + rx * e, py + ry * e), new Point(px + rx * k2, py + ry * k2),
+                new Point(qx + rx * k2, qy + ry * k2), new Point(qx + rx * e, qy + ry * e),
+            };
+
+            if (!TryProjectAll(pts, cam, out Point[] s))
+            {
+                continue;
+            }
+
+            asphalt.Add(new[] { s[0], s[1], s[2], s[3] });
+            var kerbColor = (k % 2 == 0) ? red : white;
+            kerbColor.Add(new[] { s[4], s[5], s[6], s[7] });
+            kerbColor.Add(new[] { s[8], s[9], s[10], s[11] });
         }
 
-        _geomSource = track;
-        _trackGeom = Polyline(pts);
-        return _trackGeom;
+        FillQuads(dc, asphalt, AsphaltBrush);
+        FillQuads(dc, red, KerbRedBrush);
+        FillQuads(dc, white, KerbWhiteBrush);
     }
 
-    /// <summary>Trecho do traçado entre duas distâncias na volta (sem suavizar, para bater com a posição do carro).</summary>
-    private static Geometry PathGeometry(TrackReplay track, double fromM, double toM)
+    /// <summary>Zona de frenagem e o trecho já percorrido, pintados no centro da pista.</summary>
+    private void DrawSegments(DrawingContext dc, double carM, Cam cam)
     {
-        if (toM <= fromM)
+        double lo = carM - ViewBehindM;
+        double hi = carM + ViewAheadM;
+        DrawCenterLine(dc, _state!.ZoneStartM, _state.ZoneEndM, lo, hi, cam, ZonePen);
+        foreach (ColorSegment seg in _state.Segments)
         {
-            return Geometry.Empty;
+            DrawCenterLine(dc, seg.StartM, seg.EndM, lo, hi, cam, seg.Good ? GoodPen : BadPen);
+        }
+    }
+
+    private void DrawCenterLine(DrawingContext dc, double fromM, double toM, double lo, double hi, Cam cam, Pen pen)
+    {
+        double a = Math.Max(fromM, lo);
+        double b = Math.Min(toM, hi);
+        if (b <= a)
+        {
+            return;
         }
 
         var pts = new List<Point>();
-        for (double d = fromM; d < toM; d += SampleStepM)
+        for (double d = a; d <= b; d += StepM)
         {
-            ReplaySample s = track.AtDistance(d);
-            pts.Add(new Point(s.X, s.Y));
+            (double x, double y) = At(d);
+            if (Project(x, y, cam, out Point s, out _))
+            {
+                pts.Add(s);
+            }
         }
 
-        ReplaySample end = track.AtDistance(toM);
-        pts.Add(new Point(end.X, end.Y));
-        return Polyline(pts);
-    }
+        if (pts.Count < 2)
+        {
+            return;
+        }
 
-    private static StreamGeometry Polyline(IReadOnlyList<Point> pts)
-    {
         var g = new StreamGeometry();
         using (StreamGeometryContext ctx = g.Open())
         {
@@ -158,37 +215,140 @@ public sealed class TrackView2D : FrameworkElement
         }
 
         g.Freeze();
-        return g;
+        dc.DrawGeometry(null, pen, g);
     }
 
-    /// <summary>Retângulo do carro na direção do movimento (heading: radianos, 0 = norte, sentido horário).</summary>
-    private static void DrawCar(DrawingContext dc, ReplaySample c, double heading)
+    private static void FillQuads(DrawingContext dc, List<Point[]> quads, Brush brush)
     {
-        double fx = Math.Sin(heading);
-        double fy = Math.Cos(heading);
-        double rx = Math.Cos(heading);
-        double ry = -Math.Sin(heading);
-        double hl = CarLengthM / 2;
-        double hw = CarWidthM / 2;
-        var nose = new Point(c.X + fx * hl, c.Y + fy * hl);
-        var tail = new Point(c.X - fx * hl, c.Y - fy * hl);
-        var corners = new[]
+        if (quads.Count == 0)
         {
-            new Point(nose.X + rx * hw, nose.Y + ry * hw),
-            new Point(nose.X - rx * hw, nose.Y - ry * hw),
-            new Point(tail.X - rx * hw, tail.Y - ry * hw),
-            new Point(tail.X + rx * hw, tail.Y + ry * hw),
-        };
+            return;
+        }
 
         var g = new StreamGeometry();
         using (StreamGeometryContext ctx = g.Open())
         {
-            ctx.BeginFigure(corners[0], isFilled: true, isClosed: true);
-            ctx.PolyLineTo(corners.Skip(1).ToList(), isStroked: true, isSmoothJoin: false);
+            foreach (Point[] q in quads)
+            {
+                ctx.BeginFigure(q[0], isFilled: true, isClosed: true);
+                ctx.LineTo(q[1], isStroked: true, isSmoothJoin: false);
+                ctx.LineTo(q[2], isStroked: true, isSmoothJoin: false);
+                ctx.LineTo(q[3], isStroked: true, isSmoothJoin: false);
+            }
         }
 
         g.Freeze();
-        dc.DrawGeometry(CarBrush, null, g);
+        dc.DrawGeometry(brush, null, g);
+    }
+
+    /// <summary>Carro visto de trás, sempre no centro inferior da vista.</summary>
+    private static void DrawCar(DrawingContext dc, double w, double h)
+    {
+        double sc = Math.Clamp(h / 220, 0.6, 1.6);
+        double cx = w / 2;
+        double bottom = h - 4 * sc;
+        dc.DrawRectangle(WheelBrush, null, new Rect(cx - 23 * sc, bottom - 26 * sc, 7 * sc, 15 * sc));
+        dc.DrawRectangle(WheelBrush, null, new Rect(cx + 16 * sc, bottom - 26 * sc, 7 * sc, 15 * sc));
+        dc.DrawRectangle(CarDarkBrush, null, new Rect(cx - 20 * sc, bottom - 40 * sc, 40 * sc, 5 * sc));
+        dc.DrawRoundedRectangle(CarBrush, null, new Rect(cx - 13 * sc, bottom - 36 * sc, 26 * sc, 26 * sc), 6 * sc, 6 * sc);
+        dc.DrawEllipse(CarDarkBrush, null, new Point(cx, bottom - 26 * sc), 4 * sc, 4 * sc);
+    }
+
+    private (double X, double Y) At(double d)
+    {
+        double L = _lap > 0 ? _lap : 1;
+        d %= L;
+        if (d < 0)
+        {
+            d += L;
+        }
+
+        int n = _d.Length;
+        if (n == 0)
+        {
+            return (0, 0);
+        }
+
+        if (d <= _d[0]) return (_x[0], _y[0]);
+        if (d >= _d[n - 1]) return (_x[n - 1], _y[n - 1]);
+
+        int lo = 0;
+        int hi = n - 1;
+        while (hi - lo > 1)
+        {
+            int mid = (lo + hi) / 2;
+            if (_d[mid] <= d) lo = mid; else hi = mid;
+        }
+
+        double span = _d[hi] - _d[lo];
+        double f = span <= 0 ? 0 : (d - _d[lo]) / span;
+        return (_x[lo] + (_x[hi] - _x[lo]) * f, _y[lo] + (_y[hi] - _y[lo]) * f);
+    }
+
+    private void EnsureSmooth(TrackReplay track)
+    {
+        if (ReferenceEquals(_src, track))
+        {
+            return;
+        }
+
+        IReadOnlyList<ReplaySample> raw = track.Samples;
+        int n = raw.Count;
+        _d = new double[n];
+        _x = new double[n];
+        _y = new double[n];
+        for (int i = 0; i < n; i++)
+        {
+            int a = Math.Max(0, i - SmoothHalfWindow);
+            int b = Math.Min(n - 1, i + SmoothHalfWindow);
+            double sx = 0;
+            double sy = 0;
+            for (int k = a; k <= b; k++)
+            {
+                sx += raw[k].X;
+                sy += raw[k].Y;
+            }
+
+            int c = b - a + 1;
+            _d[i] = raw[i].D;
+            _x[i] = sx / c;
+            _y[i] = sy / c;
+        }
+
+        _lap = track.LapLengthM;
+        _src = track;
+    }
+
+    /// <summary>Projeta um ponto do chão na tela. Falso quando o ponto está atrás da câmera.</summary>
+    private static bool Project(double px, double py, Cam cam, out Point s, out double z)
+    {
+        double dx = px - cam.X;
+        double dy = py - cam.Y;
+        z = dx * cam.Fx + dy * cam.Fy;
+        double x = dx * cam.Rx + dy * cam.Ry;
+        s = default;
+        if (z < 0.5)
+        {
+            return false;
+        }
+
+        double f = cam.W * FocalFrac;
+        s = new Point(cam.W / 2 + f * x / z, cam.Horizon + f * CameraHeightM / z);
+        return true;
+    }
+
+    private static bool TryProjectAll(Point[] world, Cam cam, out Point[] screen)
+    {
+        screen = new Point[world.Length];
+        for (int i = 0; i < world.Length; i++)
+        {
+            if (!Project(world[i].X, world[i].Y, cam, out screen[i], out _))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private void DrawText(DrawingContext dc, string text, double w, double h)

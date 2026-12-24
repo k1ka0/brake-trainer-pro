@@ -1,7 +1,9 @@
 ## Vista 2D (modo interativo)
 - [ ] Testar com o pedal real: a cor muda conforme a pressão, mas a tolerância ainda não foi conferida com o SIMSONN.
-- [ ] Carro pequeno em tela pequena: ajustar o raio da câmera ou o tamanho se faltar legibilidade.
-- [ ] Traçado suavizado só para desenho; a posição do carro usa o traçado bruto (diferença de centímetros a poucos metros).
+- [ ] Vista em perspectiva: o carro é desenhado em tamanho fixo; ajustar se faltar legibilidade no seu monitor.
+- [ ] Vista em perspectiva não mostra o rastro colorido (está no mapa). Se quiser cor também na perspectiva, é preciso outra câmera.
+- [ ] Perto da linha de chegada, a vista pode ter um trecho sem traçado (o traçado começa depois da linha).
+- [ ] Traçado suavizado para o desenho da perspectiva e do mapa; a posição do carro usa o mesmo traçado suavizado na perspectiva e o bruto no mapa (diferença pequena).
 - [ ] Vista 2D não tem cor no modo prova e memória (de propósito).
 
 ## Importação de telemetria

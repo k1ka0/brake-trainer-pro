@@ -1565,7 +1565,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         double d = _recSetup.StartM + _car.Position;
         if (MapState is not null)
         {
-            MapState = MapState with { Car = _recTrack.AtDistance(d), CarHeading = _recTrack.HeadingAtDistance(d) };
+            MapState = MapState with { Car = _recTrack.AtDistance(d), CarHeading = _recTrack.HeadingAtDistance(d), Segments = _colorSegs.ToList() };
         }
 
         Track2D = new Track2DState(

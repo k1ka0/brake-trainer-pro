@@ -30,6 +30,7 @@ public partial class TrainingPage : UserControl
             ChartView.SetData(_vm.Chart);
             MapView.SetData(_vm.MapState);
             TrackView.SetData(_vm.Track2D);
+            ApplyViewColumn();
             UpdateBar();
         }
     }
@@ -52,6 +53,21 @@ public partial class TrainingPage : UserControl
         {
             TrackView.SetData(_vm.Track2D);
         }
+        else if ((e.PropertyName == nameof(MainViewModel.InteractiveMode) || e.PropertyName == nameof(MainViewModel.HasTrack)) && _vm is not null)
+        {
+            ApplyViewColumn();
+        }
+    }
+
+    /// <summary>A vista da pista divide a tela com o mapa só no modo interativo; fora dele, o mapa ocupa a linha inteira.</summary>
+    private void ApplyViewColumn()
+    {
+        if (_vm is null)
+        {
+            return;
+        }
+
+        ViewColumn.Width = _vm.InteractiveMode && _vm.HasTrack ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     }
 
     /// <summary>Largura da barra de pressão proporcional ao percentual atual.</summary>
