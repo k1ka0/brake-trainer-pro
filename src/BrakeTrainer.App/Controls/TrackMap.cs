@@ -53,11 +53,23 @@ public sealed class TrackMap : FrameworkElement
         dc.PushClip(new RectangleGeometry(new Rect(0, 0, w, h)));
 
         TrackReplay track = _state.Track;
-        ReplaySample center = _state.Car ?? track.AtDistance((_state.ZoneStartM + _state.ZoneEndM) / 2);
+        // Mesmo referencial da vista em perspectiva: a frente do carro fica para cima e o centro é o carro.
+        // Sem carro, usa o ponto 40 m antes da zona, que é onde a perspectiva começa.
+        double refM = _state.ZoneStartM - 40;
+        ReplaySample center = _state.Car ?? track.AtDistance(refM);
+        double dirRad = _state.CarHeading ?? track.HeadingAtDistance(refM);
+        double fx = Math.Sin(dirRad);
+        double fy = Math.Cos(dirRad);
+        double rx = fy;   // direita do carro
+        double ry = -fx;
         double scale = Math.Min(w, h) / (2 * ViewRadiusM);
 
-        Point ToScreen(double x, double y) =>
-            new(w / 2 + (x - center.X) * scale, h / 2 - (y - center.Y) * scale);
+        Point ToScreen(double x, double y)
+        {
+            double dx = x - center.X;
+            double dy = y - center.Y;
+            return new(w / 2 + (dx * rx + dy * ry) * scale, h / 2 - (dx * fx + dy * fy) * scale);
+        }
 
         DrawPolyline(dc, track.Samples.Select(s => ToScreen(s.X, s.Y)).ToList(), TrackPen);
 
@@ -84,7 +96,7 @@ public sealed class TrackMap : FrameworkElement
 
         if (_state.Car is not null && _state.CarHeading is double heading)
         {
-            DrawCar(dc, new Point(w / 2, h / 2), heading);
+            DrawCar(dc, new Point(w / 2, h / 2), 0); // com o mapa girado, o carro sempre aponta para cima
         }
 
         DrawText(dc, $"Zona de frenagem: {_state.ZoneEndM - _state.ZoneStartM:0} m", new Point(10, 8), w, center: false);

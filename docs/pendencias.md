@@ -1,6 +1,7 @@
 ## Vista 2D (modo interativo)
 - [ ] Testar com o pedal real: a cor muda conforme a pressão, mas a tolerância ainda não foi conferida com o SIMSONN.
 - [ ] Vista em perspectiva: o carro é desenhado em tamanho fixo; ajustar se faltar legibilidade no seu monitor.
+- [ ] Mapa e perspectiva estão no mesmo referencial (D36), mas a perspectiva exagera a curva à distância e a zona aparece comprimida perto do horizonte. É efeito de perspectiva, não erro.
 - [ ] Vista em perspectiva não mostra o rastro colorido (está no mapa). Se quiser cor também na perspectiva, é preciso outra câmera.
 - [ ] Perto da linha de chegada, a vista pode ter um trecho sem traçado (o traçado começa depois da linha).
 - [ ] Traçado suavizado para o desenho da perspectiva e do mapa; a posição do carro usa o mesmo traçado suavizado na perspectiva e o bruto no mapa (diferença pequena).

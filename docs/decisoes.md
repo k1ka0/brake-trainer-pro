@@ -35,6 +35,7 @@
 | D33 | Vista 2D simbólica no modo interativo, ao lado do mapa (não substitui). Faixa de 4,5 m (2,5 carros), carro de 1,8 × 4,5 m, câmera a 60 m do carro. Desenhada em metros da pista e transformada para a tela, então vale para qualquer traçado importado. Traçado suavizado só para desenho (média de 7 amostras). | Visual de jogo sem física. A largura é simbólica, não vem da telemetria. |
 | D34 | Cor da linha na vista 2D: verde quando a pressão está dentro da tolerância, vermelho fora, marcada na posição do carro no momento. Prova e memória não mostram cor. | O usuário vê o erro enquanto freia, sem depender do gráfico. |
 | D35 | A vista 2D passou a ser em perspectiva atrás do carro (céu, grama, asfalto com zebras e carro de trás), projetada a partir do traçado importado. Substitui a vista de cima da D33. O mapa de cima fica ao lado, com altura menor (220 px), e mostra o rastro colorido. | A câmera de corrida não mostra o que o carro já percorreu, então a cor do rastro foi para o mapa, que mostra a pista inteira. |
+| D36 | O mapa de cima gira com o carro (frente para cima), no mesmo referencial da vista em perspectiva. Sem carro, usa o ponto 40 m antes da zona. | Com o norte para cima, o mapa e a perspectiva mostravam a pista girada um em relação ao outro. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)
