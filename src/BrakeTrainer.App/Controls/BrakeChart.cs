@@ -14,7 +14,10 @@ public sealed record ChartSnapshot(
     IReadOnlyList<Point> Errors,
     IReadOnlyList<Point>? Ghost = null,
     bool ReferenceHidden = false,
-    IReadOnlyList<IReadOnlyList<Point>>? Overlays = null);
+    IReadOnlyList<IReadOnlyList<Point>>? Overlays = null,
+    double? Cursor = null,
+    double? MarkStart = null,
+    double? MarkEnd = null);
 
 /// <summary>
 /// Gráfico de frenagem desenhado diretamente (sem biblioteca externa).
@@ -23,6 +26,12 @@ public sealed record ChartSnapshot(
 /// </summary>
 public sealed class BrakeChart : FrameworkElement
 {
+    private static readonly Pen MarkerPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromArgb(0xAA, 0xFF, 0xFF, 0xFF))), 1)
+    {
+        DashStyle = new DashStyle(new double[] { 4, 4 }, 0),
+    });
+    private static readonly Pen CursorPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF5))), 2));
+
     private const double Left = 48;
     private const double Right = 14;
     private const double Top = 12;
@@ -129,8 +138,24 @@ public sealed class BrakeChart : FrameworkElement
             dc.DrawEllipse(ErrorBrush, null, ToScreen(e.X, e.Y), 2.6, 2.6);
         }
 
+        // Marcas de início e fim da frenagem da referência, e a barra de tempo que anda com a tentativa
+        if (_data.MarkStart is double ms) DrawMarker(dc, plot, ms, duration, "frear");
+        if (_data.MarkEnd is double me) DrawMarker(dc, plot, me, duration, "soltar");
+        if (_data.Cursor is double cur)
+        {
+            double x = plot.Left + Math.Clamp(cur / duration, 0, 1) * plot.Width;
+            dc.DrawLine(CursorPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+        }
+
         dc.Pop();
         dc.DrawRectangle(null, FramePen, plot);
+    }
+
+    private void DrawMarker(DrawingContext dc, Rect plot, double t, double duration, string label)
+    {
+        double x = plot.Left + Math.Clamp(t / duration, 0, 1) * plot.Width;
+        dc.DrawLine(MarkerPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+        DrawText(dc, label, new Point(x + 3, plot.Top + 2), AxisTextBrush);
     }
 
     private void DrawGrid(DrawingContext dc, Rect plot, double duration)

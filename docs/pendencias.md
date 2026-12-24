@@ -1,3 +1,6 @@
+## Gráfico do modo interativo
+- [ ] A referência desenhada usa o tempo do piloto. A pontuação e o texto "acima/abaixo" comparam com a posição do carro. Se você frear mais cedo ou mais tarde, o gráfico e o texto podem parecer diferentes. Conferir com o pedal real.
+
 ## Vista 2D (modo interativo)
 - [ ] Testar com o pedal real: a cor muda conforme a pressão, mas a tolerância ainda não foi conferida com o SIMSONN.
 - [ ] Vista em perspectiva: o carro é desenhado em tamanho fixo; ajustar se faltar legibilidade no seu monitor.

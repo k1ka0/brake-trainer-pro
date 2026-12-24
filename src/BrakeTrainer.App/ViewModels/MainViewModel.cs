@@ -109,6 +109,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private double _interactivePct;
     private readonly List<ColorSegment> _colorSegs = new();
     private bool _interactiveRefVisible;
+    private double? _markStartT;
+    private double? _markEndT;
     private TonePlayer? _tone;
     private CoachEngine? _coach;
     private long _countdownEndTicks;
@@ -218,7 +220,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _replaying;
 
     /// <summary>Liga o carro controlado pelo pedal nos trechos importados (ignorado nos demais treinos).</summary>
-    [ObservableProperty] private bool _interactiveMode;
+    [ObservableProperty] private bool _interactiveMode = true;
 
     /// <summary>Verdadeiro quando o treino selecionado tem pista (mapa visível).</summary>
     public bool HasTrack => MapState is not null;
@@ -1212,7 +1214,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _blindAttempt = _sessionProva || hideRef;
         ProvaActive = _blindAttempt;
         _interactiveRefVisible = !hideRef;
-        _refPts = _recInteractive || hideRef ? new List<Point>() : SampleCurve(curve);
+        _markStartT = null;
+        _markEndT = null;
+        if (_recInteractive && _recSetup is { } pre && _recTrack is not null)
+        {
+            // Frenagem da referência desde o início, no tempo do piloto; o carro e a pressão do usuário aparecem por cima.
+            IReadOnlyList<(double T, double Pct)> timeline = InteractiveBrake.NominalTimeline(pre, _recTrack);
+            _refPts = hideRef ? new List<Point>() : timeline.Select(p => new Point(p.T, p.Pct)).ToList();
+            (_markStartT, _markEndT) = InteractiveBrake.BrakeWindow(timeline);
+        }
+        else
+        {
+            _refPts = hideRef ? new List<Point>() : SampleCurve(curve);
+        }
         ActiveCoach?.Reset();
         IsResting = false;
         IsRecording = true;
@@ -1233,7 +1247,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             TrialText += $" Modo interativo: o carro chega à curva a {entry.EntrySpeedMs * 3.6:0} km/h. Pedal 100% = {entry.MaxDecelMs2:0.0} m/s² de desaceleração.";
             UpdateInteractiveView();
         }
-        Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts, hideRef);
+        Chart = new ChartSnapshot(curve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts, hideRef, Cursor: 0, MarkStart: _markStartT, MarkEnd: _markEndT);
         string provaNote = _sessionProva ? " Modo prova: sem avisos, cores nem fantasma; o cronômetro aparece acima." : string.Empty;
         string memNote = hideRef ? " Modo memória: a referência some nesta tentativa." : string.Empty;
         string guia = hideRef ? "Sem referência visual nesta tentativa." : "Pise seguindo a curva azul.";
@@ -1396,7 +1410,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 continue;
             }
 
-            if (_recInteractive && _interactiveRefVisible && !_blindAttempt) _refPts.Add(new Point(t, reference));
             if (!_blindAttempt) _userPts.Add(new Point(t, pct));
             if (_blindAttempt) ProvaTimerText = $"Cronômetro: {t:0.0} s / {_recCurve.Duration:0} s";
             changed = true;
@@ -1411,10 +1424,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         _recIndex += fresh.Count;
-        if (changed)
+        if (fresh.Count > 0)
         {
-            Chart = new ChartSnapshot(_recCurve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts);
-            // O snapshot é um record que compara por valor e reusa as mesmas listas: sem este aviso a tela não redesenha.
+            // Barra de tempo: a linha anda com a última amostra. O snapshot é um record que compara por valor
+            // e reusa as mesmas listas, por isso o aviso explícito para a tela redesenhar.
+            Chart = new ChartSnapshot(_recCurve.Duration, _recTolerance, _refPts, _userPts, _errorPts, _ghostPts,
+                Cursor: fresh[^1].T, MarkStart: _markStartT, MarkEnd: _markEndT);
             OnPropertyChanged(nameof(Chart));
         }
 

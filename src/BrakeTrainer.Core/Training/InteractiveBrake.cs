@@ -235,6 +235,24 @@ public static class InteractiveBrake
 
     public const double StepSeconds = 0.05;
 
+    /// <summary>
+    /// Pressão do piloto de referência no tempo dele (0 = início da janela). Mostra a frenagem antes de você começar.
+    /// </summary>
+    public static IReadOnlyList<(double T, double Pct)> NominalTimeline(InteractiveSetup setup, TrackReplay track)
+    {
+        double t0 = track.TimeAtDistance(setup.StartM);
+        return setup.Reference
+            .Select(p => (T: track.TimeAtDistance(setup.StartM + p.RelM) - t0, Pct: p.Pct))
+            .ToList();
+    }
+
+    /// <summary>Instante do primeiro e do último ponto com freio acima de 1% na linha do tempo.</summary>
+    public static (double? Start, double? End) BrakeWindow(IReadOnlyList<(double T, double Pct)> timeline)
+    {
+        var on = timeline.Where(p => p.Pct > 1).ToList();
+        return on.Count == 0 ? (null, null) : (on[0].T, on[^1].T);
+    }
+
     /// <summary>Duração da janela de gravação: tempo de sobra para atravessar a janela em ~2× a velocidade de entrada.</summary>
     public static double EstimateDuration(InteractiveSetup setup) =>
         Math.Min(MaxDurationSeconds, Math.Max(10, setup.LengthM / Math.Max(1, setup.EntrySpeedMs) * 2 + 2));

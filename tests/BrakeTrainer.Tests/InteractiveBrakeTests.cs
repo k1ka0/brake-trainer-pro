@@ -118,4 +118,19 @@ public class InteractiveBrakeTests
         Assert.Equal(80, curve.ValueAt(175), 6);
         Assert.Equal(260, curve.Duration, 6);
     }
+
+    [Fact]
+    public void Linha_do_tempo_nominal_comeca_em_zero_e_marca_o_freio()
+    {
+        var track = Straight();
+        var setup = InteractiveBrake.Build(track, 400, 450)!;
+        var timeline = InteractiveBrake.NominalTimeline(setup, track);
+        Assert.InRange(timeline[0].T, 0, 0.1); // grade de 20 Hz do traçado
+        for (int i = 1; i < timeline.Count; i++) Assert.True(timeline[i].T >= timeline[i - 1].T);
+        var (start, end) = InteractiveBrake.BrakeWindow(timeline);
+        Assert.NotNull(start);
+        Assert.NotNull(end);
+        Assert.InRange(start!.Value, 4, 8);   // 150 m de janela a ~28 m/s até o início da zona
+        Assert.True(end!.Value > start.Value);
+    }
 }
