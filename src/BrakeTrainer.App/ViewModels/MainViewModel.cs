@@ -111,6 +111,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _interactiveRefVisible;
     private double? _markStartT;
     private double? _markEndT;
+    private double? _lastPressT;
+    private bool _pedalDown;
+
+    /// <summary>Tempo depois de soltar o freio (ou de o carro parar/chegar ao fim) antes de encerrar a tentativa.</summary>
+    private const double TailSeconds = 2.5;
+
+    /// <summary>Descanso mínimo entre tentativas de uma sessão.</summary>
+    private const double MinRestSeconds = 5;
+
+    /// <summary>Pressão acima da qual o pedal conta como apertado.</summary>
+    private const double PressPct = 2;
     private TonePlayer? _tone;
     private CoachEngine? _coach;
     private long _countdownEndTicks;
@@ -1083,7 +1094,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (IsSessionActive)
         {
             // Sessão com repetições: o botão começa a próxima tentativa (com contagem), uma de cada vez.
-            if (!IsRecording && _session is { HasRemainingAttempts: true })
+            if (!IsRecording && !IsCountingDown && _session is { HasRemainingAttempts: true })
             {
                 StartCountdown();
             }
@@ -1134,6 +1145,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SetStatus("Prepare-se: a tentativa começa após a contagem.");
     }
 
+    /// <summary>"Tentativa N de M · " durante uma sessão com repetições; vazio no treino livre.</summary>
+    private string SessionLabel() => _session is null
+        ? string.Empty
+        : $"Tentativa {_session.NextAttemptNumber} de {_session.Repetitions} · ";
+
     private void TickCountdown()
     {
         double remaining = (_countdownEndTicks - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency;
@@ -1143,7 +1159,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (sec != _countdownShown)
             {
                 _countdownShown = sec;
-                DeviationText = $"Começa em {sec}";
+                DeviationText = $"{SessionLabel()}começa em {sec}";
+                SignalVisible = true;
+                SignalActive = false;
+                SignalText = sec.ToString(CultureInfo.InvariantCulture);
                 CoachCue cue = sec switch
                 {
                     >= 3 => CoachCue.Contagem3,
@@ -1219,7 +1238,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             curve = new ReferenceCurve(curve.Name, new[]
             {
                 new CurvePoint(0, 0),
-                new CurvePoint(InteractiveBrake.EstimateDuration(window), 0),
+                new CurvePoint(InteractiveBrake.EstimateDuration(window) + TailSeconds + 1, 0),
             });
         }
         _recSignal = _recInstance?.SignalSeconds;
@@ -1230,7 +1249,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SignalText = "Aguarde o sinal…";
         BarInside = true;
         _recording?.Stop();
-        _recording = new BrakeRecording(axisIndex, Stopwatch.GetTimestamp(), Stopwatch.Frequency, curve.Duration);
+        // Interativo: grava até o fim da janela e encerra pelo pedal solto (InteractiveDone). Demais: duração do treino + cauda.
+        _recording = new BrakeRecording(axisIndex, Stopwatch.GetTimestamp(), Stopwatch.Frequency,
+            _recInteractive ? InteractiveBrake.MaxDurationSeconds : curve.Duration + TailSeconds);
         _recCurve = curve;
         _recCal = cal;
         _recIndex = 0;
@@ -1243,6 +1264,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _interactiveRefVisible = !hideRef;
         _markStartT = null;
         _markEndT = null;
+        _lastPressT = null;
+        _pedalDown = false;
         if (_recInteractive && _recSetup is { } pre && _recTrack is not null)
         {
             // Frenagem da referência desde o início, no tempo do piloto; o carro e a pressão do usuário aparecem por cima.
@@ -1427,6 +1450,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
 
             (_blindAttempt ? null : ActiveCoach)?.Update(t, pct, reference, _recTolerance, ReferenceTrend(_recCurve, t));
+            if (_recInteractive)
+            {
+                _pedalDown = pct >= PressPct;
+                if (_pedalDown)
+                {
+                    _lastPressT = t;
+                }
+            }
+
             // Cor da linha: verde dentro da tolerância, vermelho fora. Prova e memória não mostram cor.
             if (_recInteractive && _car is not null && _recSetup is not null && !_blindAttempt)
             {
@@ -1463,7 +1495,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_recInteractive && _car is not null)
         {
             UpdateInteractiveView();
-            if (_car.Finished)
+            if (fresh.Count > 0 && InteractiveDone(fresh[^1].T))
             {
                 _recording.Stop();
             }
@@ -1538,6 +1570,27 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Sentido da referência em torno de t: +1 sobe, −1 desce, 0 estável (limiar 1 pp em 0,5 s).</summary>
+    /// <summary>
+    /// Tentativa interativa acaba depois que o carro chega ao fim da janela ou para, e o freio fica solto por 2,5 s.
+    /// Com o pedal apertado a tentativa continua, mesmo com o carro parado.
+    /// </summary>
+    private bool InteractiveDone(double t)
+    {
+        if (_car is null || _pedalDown)
+        {
+            return false;
+        }
+
+        double? carDone = _car.ReachedEndT ?? _car.StoppedAtT;
+        if (carDone is not double cd)
+        {
+            return false;
+        }
+
+        double release = Math.Max(_lastPressT ?? 0, cd);
+        return t >= release + TailSeconds;
+    }
+
     /// <summary>Acrescenta a posição atual ao trecho colorido, unindo com o anterior quando a cor é a mesma.</summary>
     private void AddColorSample(double d, bool good)
     {
@@ -1723,19 +1776,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_session.HasRemainingAttempts)
         {
             AnnounceAttemptEnd(isRecord, result.Score.Total, last: false);
-            // Não começa a próxima sozinha: o usuário clica em Iniciar treino.
             int next = _session.NextAttemptNumber;
             int total = _session.Repetitions;
-            if (_session.Exercise.RestSeconds > 0)
-            {
-                IsResting = true;
-                _restEndTicks = Stopwatch.GetTimestamp() + (long)(_session.Exercise.RestSeconds * Stopwatch.Frequency);
-                SetStatus($"Tentativa {result.Number} concluída. Descanso; depois clique em Iniciar treino ({next} de {total}).");
-            }
-            else
-            {
-                SetStatus($"Tentativa {result.Number} concluída. Clique em Iniciar treino para a tentativa {next} de {total}.");
-            }
+            double rest = Math.Max(_session.Exercise.RestSeconds, MinRestSeconds);
+            IsResting = true;
+            _restEndTicks = Stopwatch.GetTimestamp() + (long)(rest * Stopwatch.Frequency);
+            TrialText = $"Tentativa {result.Number} de {total} concluída · faltam {total - result.Number}. " + TrialText;
+            SetStatus($"Tentativa {result.Number} de {total} concluída. A tentativa {next} começa após o descanso.");
         }
         else
         {
@@ -1787,16 +1834,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         double remaining = (_restEndTicks - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency;
         if (remaining > 0)
         {
-            DeviationText = $"Descanso: {Math.Ceiling(remaining):0} s";
+            string label = _session is null ? string.Empty : $"tentativa {_session.NextAttemptNumber} de {_session.Repetitions} em ";
+            DeviationText = $"Próxima: {label}{Math.Ceiling(remaining):0} s";
             DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
             return;
         }
 
-        // Descanso acabou: espera o usuário clicar em Iniciar treino.
-        IsResting = false;
-        DeviationText = "Descanso terminado.";
-        DeviationBrush = (Brush)System.Windows.Application.Current.Resources["MutedBrush"];
-        SetStatus("Descanso terminado. Clique em Iniciar treino para a próxima tentativa.");
+        StartCountdown();
     }
 
     private bool SaveAttemptDb(int number, ScoreResult? score, IReadOnlyList<(double T, double Pressure, double Reference)> samples)

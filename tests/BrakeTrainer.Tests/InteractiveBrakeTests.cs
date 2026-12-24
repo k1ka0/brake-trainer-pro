@@ -32,12 +32,13 @@ public class InteractiveBrakeTests
     }
 
     [Fact]
-    public void Carro_para_depois_de_dois_segundos_parado_e_encerra()
+    public void Carro_parado_nao_encerra_a_tentativa()
     {
         var car = new CarModel(10, 10, 1000);
         for (int i = 0; i <= 500; i++) car.Advance(i * 0.01, 100);
-        Assert.True(car.Finished);
+        Assert.False(car.Finished);
         Assert.Equal(0, car.Speed, 6);
+        Assert.NotNull(car.StoppedAtT);
     }
 
     [Fact]

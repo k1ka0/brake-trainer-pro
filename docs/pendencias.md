@@ -1,3 +1,7 @@
+## Sessão e tempo da tentativa (D41)
+- [ ] Com o modo demo o pedal nunca fica solto por 2,5 s, então a tentativa só termina no limite de 60 s. Com o SIMSONN real isso não deve acontecer; conferir.
+- [ ] Descanso mínimo de 5 s e cauda de 2,5 s são valores iniciais; ajustar com o uso.
+
 ## Gráfico do modo interativo
 - [ ] A referência desenhada usa o tempo do piloto. A pontuação e o texto "acima/abaixo" comparam com a posição do carro. Se você frear mais cedo ou mais tarde, o gráfico e o texto podem parecer diferentes. Conferir com o pedal real.
 

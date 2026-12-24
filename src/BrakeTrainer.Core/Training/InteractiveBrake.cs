@@ -43,11 +43,17 @@ public sealed class CarModel
     /// <summary>Velocidade atual (m/s).</summary>
     public double Speed { get; private set; }
 
-    /// <summary>Verdadeiro ao chegar ao fim da janela ou ficar parado por 2 s.</summary>
+    /// <summary>Verdadeiro ao chegar ao fim da janela. Parar não encerra: o carro fica parado enquanto o pedal estiver apertado.</summary>
     public bool Finished { get; private set; }
 
     /// <summary>Tempo parado seguido (s).</summary>
     public double StoppedSeconds { get; private set; }
+
+    /// <summary>Instante (s) em que o carro chegou ao fim da janela.</summary>
+    public double? ReachedEndT { get; private set; }
+
+    /// <summary>Instante (s) em que o carro parou pela primeira vez.</summary>
+    public double? StoppedAtT { get; private set; }
 
     /// <summary>Avança o carro até o instante t, com o pedal na pressão indicada (0 a 100%).</summary>
     public void Advance(double t, double pedalPct)
@@ -76,10 +82,16 @@ public sealed class CarModel
         Position += (v0 + v1) / 2 * dt;
         Speed = v1;
         StoppedSeconds = v1 < 0.05 ? StoppedSeconds + dt : 0;
-        if (Position >= _length || StoppedSeconds >= 2)
+        if (v1 < 0.05)
         {
-            Position = Math.Min(Position, _length);
+            StoppedAtT ??= t;
+        }
+
+        if (Position >= _length)
+        {
+            Position = _length;
             Finished = true;
+            ReachedEndT ??= t;
         }
     }
 }
