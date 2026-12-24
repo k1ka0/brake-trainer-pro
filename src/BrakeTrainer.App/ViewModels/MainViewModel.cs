@@ -117,6 +117,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Tempo depois de soltar o freio (ou de o carro parar/chegar ao fim) antes de encerrar a tentativa.</summary>
     private const double TailSeconds = 2.5;
 
+    /// <summary>Limite depois que o carro para ou chega ao fim: a tentativa encerra mesmo com o pedal apertado (ex.: demo).</summary>
+    private const double MaxAfterStopSeconds = 5;
+
     /// <summary>Descanso mínimo entre tentativas de uma sessão.</summary>
     private const double MinRestSeconds = 5;
 
@@ -1587,6 +1590,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return false;
         }
 
+        if (t >= cd + MaxAfterStopSeconds)
+        {
+            return true;
+        }
+
+        if (_pedalDown)
+        {
+            return false;
+        }
+
         double release = Math.Max(_lastPressT ?? 0, cd);
         return t >= release + TailSeconds;
     }
@@ -1672,7 +1685,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _colorSegs.ToList());
 
         double toZone = Math.Max(0, _recSetup.ZoneEndRelM - _car.Position);
-        ReplayText = $"Carro: {_car.Speed * 3.6:0} km/h · {toZone:0} m até o fim da zona · freio {_interactivePct:0}%";
+        string stopped = _car.StoppedAtT is not null && _car.ReachedEndT is null && toZone > 0
+            ? " · PARADO antes do fim da zona"
+            : string.Empty;
+        ReplayText = $"Carro: {_car.Speed * 3.6:0} km/h · {toZone:0} m até o fim da zona · freio {_interactivePct:0}%{stopped}";
     }
 
     private static int ReferenceTrend(ReferenceCurve curve, double t)

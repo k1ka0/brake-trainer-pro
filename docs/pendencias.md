@@ -1,5 +1,6 @@
 ## Sessão e tempo da tentativa (D41)
-- [ ] Com o modo demo o pedal nunca fica solto por 2,5 s, então a tentativa só termina no limite de 60 s. Com o SIMSONN real isso não deve acontecer; conferir.
+- [ ] Com o modo demo o pedal nunca fica solto por 2,5 s; a tentativa encerra 5 s depois que o carro para (D42). Com o SIMSONN, conferir que o fim pelo pedal solto acontece na hora.
+- [ ] Carro parado não anda de novo (o modelo só desacelera). Se o usuário frear forte demais, a tentativa termina parada; decidir se deve haver outro comportamento.
 - [ ] Descanso mínimo de 5 s e cauda de 2,5 s são valores iniciais; ajustar com o uso.
 
 ## Gráfico do modo interativo

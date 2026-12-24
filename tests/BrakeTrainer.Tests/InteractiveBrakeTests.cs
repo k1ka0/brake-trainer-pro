@@ -134,4 +134,16 @@ public class InteractiveBrakeTests
         Assert.InRange(start!.Value, 4, 8);   // 150 m de janela a ~28 m/s até o início da zona
         Assert.True(end!.Value > start.Value);
     }
+
+    [Fact]
+    public void Carro_parado_registra_o_instante_de_parada()
+    {
+        var car = new CarModel(10, 10, 1000);
+        car.Advance(0, 0);
+        car.Advance(1, 100);   // 10 m/s, 10 m/s² → para em 1 s
+        car.Advance(2, 100);
+        Assert.NotNull(car.StoppedAtT);
+        Assert.Null(car.ReachedEndT);
+        Assert.InRange(car.StoppedAtT!.Value, 0.9, 1.1);
+    }
 }
