@@ -127,11 +127,12 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition x:Name="ViewColumn" Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <StackPanel Grid.Column="0">
-                            <ctl:TrackMap x:Name="MapView" Height="220"/>
-                            <TextBlock Text="{Binding ReplayText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
-                        </StackPanel>
-                        <ctl:TrackView2D x:Name="TrackView" Grid.Column="1" Height="220" Margin="8,0,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="220"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <ctl:TrackMap x:Name="MapView" Grid.Row="0" Grid.Column="0" Height="220" VerticalAlignment="Top"/>
+                        <ctl:TrackView2D x:Name="TrackView" Grid.Row="0" Grid.Column="1" Height="220" VerticalAlignment="Top" Margin="8,0,0,0">
                             <ctl:TrackView2D.Style>
                                 <Style TargetType="ctl:TrackView2D">
                                     <Style.Triggers>
@@ -142,6 +143,7 @@
                                 </Style>
                             </ctl:TrackView2D.Style>
                         </ctl:TrackView2D>
+                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding ReplayText}" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </Grid>
                 </StackPanel>
                 <ctl:BrakeChart x:Name="ChartView" Grid.Row="3" MinHeight="220"/>

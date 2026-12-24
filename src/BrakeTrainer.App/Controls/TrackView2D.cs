@@ -45,7 +45,11 @@ public sealed class TrackView2D : FrameworkElement
     private static readonly Brush BadBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A)));
     private static readonly Brush CarBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xD9, 0x2B, 0x2B)));
     private static readonly Brush CarDarkBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x1B, 0x1E, 0x23)));
-    private static readonly Brush WheelBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x0E, 0x0F, 0x12)));
+    private static readonly Brush TyreBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x12, 0x13, 0x16)));
+    private static readonly Brush RimBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x9A, 0xA1, 0xAB)));
+    private static readonly Brush StripeBrush = Frozen(new SolidColorBrush(Color.FromRgb(0xF5, 0xF5, 0xF5)));
+    private static readonly Brush HelmetBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x2B, 0x2F, 0x38)));
+    private static readonly Brush ShadowBrush = Frozen(new SolidColorBrush(Color.FromArgb(0x66, 0x00, 0x00, 0x00)));
     private static readonly Brush TextBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0xA3)));
     private static readonly Pen ZonePen = MakePen(ZoneBrush, 4);
     private static readonly Pen GoodPen = MakePen(GoodBrush, 3);
@@ -241,17 +245,58 @@ public sealed class TrackView2D : FrameworkElement
         dc.DrawGeometry(brush, null, g);
     }
 
-    /// <summary>Carro visto de trás, sempre no centro inferior da vista.</summary>
+    /// <summary>
+    /// Carro de corrida visto de trás, no centro inferior da vista: pneus traseiros, asa com placas laterais,
+    /// carroceria afunilada com listra central, capacete e uma sombra embaixo.
+    /// </summary>
     private static void DrawCar(DrawingContext dc, double w, double h)
     {
         double sc = Math.Clamp(h / 220, 0.6, 1.6);
         double cx = w / 2;
-        double bottom = h - 4 * sc;
-        dc.DrawRectangle(WheelBrush, null, new Rect(cx - 23 * sc, bottom - 26 * sc, 7 * sc, 15 * sc));
-        dc.DrawRectangle(WheelBrush, null, new Rect(cx + 16 * sc, bottom - 26 * sc, 7 * sc, 15 * sc));
-        dc.DrawRectangle(CarDarkBrush, null, new Rect(cx - 20 * sc, bottom - 40 * sc, 40 * sc, 5 * sc));
-        dc.DrawRoundedRectangle(CarBrush, null, new Rect(cx - 13 * sc, bottom - 36 * sc, 26 * sc, 26 * sc), 6 * sc, 6 * sc);
-        dc.DrawEllipse(CarDarkBrush, null, new Point(cx, bottom - 26 * sc), 4 * sc, 4 * sc);
+        double bottom = h - 3 * sc;
+
+        // sombra no chão
+        dc.DrawEllipse(ShadowBrush, null, new Point(cx, bottom - 4 * sc), 30 * sc, 5 * sc);
+
+        // pneus traseiros (largos, com aro cinza)
+        DrawTyre(dc, cx - 25 * sc, bottom - 30 * sc, sc);
+        DrawTyre(dc, cx + 17 * sc, bottom - 30 * sc, sc);
+
+        // difusor embaixo da carroceria
+        dc.DrawRectangle(CarDarkBrush, null, new Rect(cx - 15 * sc, bottom - 12 * sc, 30 * sc, 4 * sc));
+
+        // carroceria afunilada, mais larga embaixo
+        var body = new StreamGeometry();
+        using (StreamGeometryContext ctx = body.Open())
+        {
+            ctx.BeginFigure(new Point(cx - 14 * sc, bottom - 9 * sc), isFilled: true, isClosed: true);
+            ctx.LineTo(new Point(cx + 14 * sc, bottom - 9 * sc), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(cx + 10 * sc, bottom - 26 * sc), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(cx + 7 * sc, bottom - 36 * sc), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(cx - 7 * sc, bottom - 36 * sc), isStroked: true, isSmoothJoin: false);
+            ctx.LineTo(new Point(cx - 10 * sc, bottom - 26 * sc), isStroked: true, isSmoothJoin: false);
+        }
+
+        body.Freeze();
+        dc.DrawGeometry(CarBrush, null, body);
+
+        // listra central branca
+        dc.DrawRectangle(StripeBrush, null, new Rect(cx - 1.5 * sc, bottom - 35 * sc, 3 * sc, 22 * sc));
+
+        // capacete
+        dc.DrawEllipse(HelmetBrush, null, new Point(cx, bottom - 30 * sc), 4.5 * sc, 4.5 * sc);
+        dc.DrawEllipse(StripeBrush, null, new Point(cx - 1.2 * sc, bottom - 31.5 * sc), 1.2 * sc, 1.2 * sc);
+
+        // asa traseira com placas laterais
+        dc.DrawRectangle(CarDarkBrush, null, new Rect(cx - 22 * sc, bottom - 42 * sc, 44 * sc, 4 * sc));
+        dc.DrawRectangle(CarDarkBrush, null, new Rect(cx - 23.5 * sc, bottom - 48 * sc, 2.5 * sc, 11 * sc));
+        dc.DrawRectangle(CarDarkBrush, null, new Rect(cx + 21 * sc, bottom - 48 * sc, 2.5 * sc, 11 * sc));
+    }
+
+    private static void DrawTyre(DrawingContext dc, double x, double y, double sc)
+    {
+        dc.DrawRoundedRectangle(TyreBrush, null, new Rect(x, y, 9 * sc, 22 * sc), 2.5 * sc, 2.5 * sc);
+        dc.DrawRectangle(RimBrush, null, new Rect(x + 3 * sc, y + 5 * sc, 3 * sc, 12 * sc));
     }
 
     private (double X, double Y) At(double d)
