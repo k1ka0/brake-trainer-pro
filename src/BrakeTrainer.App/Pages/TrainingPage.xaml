@@ -136,7 +136,7 @@
                             <ctl:TrackView2D.Style>
                                 <Style TargetType="ctl:TrackView2D">
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding InteractiveMode}" Value="False">
+                                        <DataTrigger Binding="{Binding MapState}" Value="{x:Null}">
                                             <Setter Property="Visibility" Value="Collapsed"/>
                                         </DataTrigger>
                                     </Style.Triggers>

@@ -37,6 +37,7 @@
 | D35 | A vista 2D passou a ser em perspectiva atrás do carro (céu, grama, asfalto com zebras e carro de trás), projetada a partir do traçado importado. Substitui a vista de cima da D33. O mapa de cima fica ao lado, com altura menor (220 px), e mostra o rastro colorido. | A câmera de corrida não mostra o que o carro já percorreu, então a cor do rastro foi para o mapa, que mostra a pista inteira. |
 | D36 | O mapa de cima gira com o carro (frente para cima), no mesmo referencial da vista em perspectiva. Sem carro, usa o ponto 40 m antes da zona. | Com o norte para cima, o mapa e a perspectiva mostravam a pista girada um em relação ao outro. |
 | D37 | Mapa e vista em perspectiva ficam na mesma linha de grade, com a mesma altura (220 px) e alinhamento no topo. O texto de estado fica embaixo dos dois. O carro da perspectiva foi redesenhado (asa, pneus, carroceria, capacete). | Antes a vista estava em outra coluna com alinhamento próprio e ficava ~10 px abaixo do mapa. |
+| D38 | A vista em perspectiva aparece sempre que o treino tem pista, não só no modo interativo. O carro só se move com o modo interativo ligado. | Com o modo desligado a vista sumia, e o usuário achou que não existia. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)

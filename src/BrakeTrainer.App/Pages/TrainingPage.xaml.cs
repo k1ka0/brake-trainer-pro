@@ -59,7 +59,7 @@ public partial class TrainingPage : UserControl
         }
     }
 
-    /// <summary>A vista da pista divide a tela com o mapa só no modo interativo; fora dele, o mapa ocupa a linha inteira.</summary>
+    /// <summary>A vista da pista divide a tela com o mapa sempre que o treino tem pista; sem pista, o mapa ocupa a linha inteira.</summary>
     private void ApplyViewColumn()
     {
         if (_vm is null)
@@ -67,7 +67,7 @@ public partial class TrainingPage : UserControl
             return;
         }
 
-        ViewColumn.Width = _vm.InteractiveMode && _vm.HasTrack ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        ViewColumn.Width = _vm.HasTrack ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
     }
 
     /// <summary>Largura da barra de pressão proporcional ao percentual atual.</summary>
