@@ -96,6 +96,12 @@ public sealed class CarModel
     }
 }
 
+/// <summary>
+/// Um quadro do replay da tentativa: posição do seu carro e do piloto de referência no mesmo instante.
+/// T é o tempo desde o primeiro quadro. Distâncias são na volta (m).
+/// </summary>
+public sealed record ReplayFrame(double T, double UserM, double PilotM, double UserKmh, double PilotKmh, double UserPct, double PilotPct);
+
 public static class InteractiveBrake
 {
     /// <summary>O carro começa este tanto antes da zona de frenagem.</summary>
@@ -182,6 +188,39 @@ public static class InteractiveBrake
         double span = b.RelM - a.RelM;
         double f = span <= 0 ? 0 : (relM - a.RelM) / span;
         return new RefPoint(relM, a.Pct + (b.Pct - a.Pct) * f, a.SpeedKmh + (b.SpeedKmh - a.SpeedKmh) * f);
+    }
+
+    /// <summary>
+    /// Quadros do replay de uma tentativa. Seu carro usa a mesma regra da tentativa; o piloto anda pelo traçado
+    /// no tempo dele, a partir do mesmo ponto de início.
+    /// </summary>
+    public static IReadOnlyList<ReplayFrame> Frames(InteractiveSetup setup, TrackReplay track, IReadOnlyList<(double T, double Pct)> samples)
+    {
+        var frames = new List<ReplayFrame>(samples.Count);
+        if (samples.Count < 2)
+        {
+            return frames;
+        }
+
+        var car = new CarModel(setup.EntrySpeedMs, setup.MaxDecelMs2, setup.LengthM);
+        double t0 = track.TimeAtDistance(setup.StartM);
+        double first = samples[0].T;
+        foreach ((double t, double pct) in samples)
+        {
+            car.Advance(t, pct);
+            double pilotM = track.AtTime(t0 + (t - first)).D;
+            RefPoint pilot = RefAt(setup, pilotM - setup.StartM);
+            frames.Add(new ReplayFrame(
+                T: t - first,
+                UserM: setup.StartM + car.Position,
+                PilotM: pilotM,
+                UserKmh: car.Speed * 3.6,
+                PilotKmh: pilot.SpeedKmh,
+                UserPct: pct,
+                PilotPct: pilot.Pct));
+        }
+
+        return frames;
     }
 
     /// <summary>Posição do carro (m) em cada amostra, com a mesma regra usada durante a tentativa.</summary>

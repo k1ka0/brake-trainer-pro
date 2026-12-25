@@ -112,6 +112,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private double? _markStartT;
     private double? _markEndT;
     private double? _lastPressT;
+    private (InteractiveSetup Setup, TrackReplay Track, IReadOnlyList<ReplayFrame> Frames)? _lastAttempt;
+    private DispatcherTimer? _attemptTimer;
+    private long _attemptClock;
     private bool _pedalDown;
 
     /// <summary>Tempo depois de soltar o freio (ou de o carro parar/chegar ao fim) antes de encerrar a tentativa.</summary>
@@ -226,6 +229,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Vista 2D da pista (modo interativo). Nula quando o treino não tem pista.</summary>
     [ObservableProperty] private Track2DState? _track2D;
+
+    /// <summary>Replay da última tentativa interativa: seu carro e o piloto no mapa.</summary>
+    [ObservableProperty] private bool _attemptReplayAvailable;
+
+    [ObservableProperty] private bool _attemptReplaying;
+
+    [ObservableProperty] private string _attemptReplayLabel = "Replay da sua tentativa";
 
     [ObservableProperty] private string _replayText = string.Empty;
 
@@ -653,6 +663,107 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Replaying = true;
         ReplayLabel = "Parar replay";
         ReplayStep();
+    }
+
+    [RelayCommand]
+    private void ToggleAttemptReplay()
+    {
+        if (AttemptReplaying)
+        {
+            StopAttemptReplay("Replay da tentativa encerrado.");
+            return;
+        }
+
+        if (_lastAttempt is not { } last || last.Frames.Count < 2)
+        {
+            SetStatus("Não há tentativa interativa para repetir.", isError: true);
+            return;
+        }
+
+        if (IsRecording)
+        {
+            SetStatus("Pare a tentativa antes de ver o replay.", isError: true);
+            return;
+        }
+
+        StopReplay();
+        _attemptClock = Stopwatch.GetTimestamp();
+        _attemptTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _attemptTimer.Tick += (_, _) => AttemptReplayStep();
+        _attemptTimer.Start();
+        AttemptReplaying = true;
+        AttemptReplayLabel = "Parar replay da tentativa";
+        AttemptReplayStep();
+    }
+
+    /// <summary>Um quadro do replay: seu carro (verde) e o piloto (azul) no mapa, e a perspectiva do seu carro.</summary>
+    private void AttemptReplayStep()
+    {
+        if (_lastAttempt is not { } last)
+        {
+            StopAttemptReplay(null);
+            return;
+        }
+
+        IReadOnlyList<ReplayFrame> frames = last.Frames;
+        double elapsed = (Stopwatch.GetTimestamp() - _attemptClock) / (double)Stopwatch.Frequency;
+        double tau = frames[0].T + elapsed;
+        if (tau > frames[^1].T)
+        {
+            StopAttemptReplay("Replay da tentativa encerrado.");
+            return;
+        }
+
+        int lo = 0;
+        int hi = frames.Count - 1;
+        while (lo < hi)
+        {
+            int mid = (lo + hi + 1) / 2;
+            if (frames[mid].T <= tau) lo = mid; else hi = mid - 1;
+        }
+
+        ReplayFrame f = frames[lo];
+        TrackReplay track = last.Track;
+        double userHeading = track.HeadingAtDistance(f.UserM);
+        if (MapState is not null)
+        {
+            MapState = MapState with
+            {
+                Car = track.AtDistance(f.UserM),
+                CarHeading = userHeading,
+                PilotCar = track.AtDistance(f.PilotM),
+                PilotHeading = track.HeadingAtDistance(f.PilotM),
+                Segments = _colorSegs.ToList(),
+            };
+        }
+
+        Track2D = new Track2DState(track,
+            last.Setup.StartM + last.Setup.ZoneStartRelM,
+            last.Setup.StartM + last.Setup.ZoneEndRelM,
+            f.UserM, userHeading, _colorSegs.ToList());
+        ReplayText = $"Replay da tentativa: você {f.UserKmh:0} km/h · freio {f.UserPct:0}% · piloto {f.PilotKmh:0} km/h · freio {f.PilotPct:0}%";
+    }
+
+    private void StopAttemptReplay(string? message)
+    {
+        _attemptTimer?.Stop();
+        _attemptTimer = null;
+        AttemptReplaying = false;
+        AttemptReplayLabel = "Replay da sua tentativa";
+        if (MapState is not null)
+        {
+            MapState = MapState with { Car = null, CarHeading = null, PilotCar = null, PilotHeading = null };
+        }
+
+        if (Track2D is not null)
+        {
+            Track2D = Track2D with { CarM = null, CarHeading = null };
+        }
+
+        if (message is not null)
+        {
+            ReplayText = message;
+        }
     }
 
     private void ReplayStep()
@@ -1219,6 +1330,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void BeginAttempt()
     {
         StopReplay();
+        StopAttemptReplay(null);
+        _lastAttempt = null;
+        AttemptReplayAvailable = false;
         AxisCalibration? cal = CurrentCalibrationOrNull();
         int axisIndex = _reader is null || SelectedAxis is null
             ? -1
@@ -1768,6 +1882,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (MapState is not null)
             {
                 MapState = MapState with { Car = null, CarHeading = null };
+            }
+
+            if (_recTrack is not null)
+            {
+                _lastAttempt = (window, _recTrack, InteractiveBrake.Frames(window, _recTrack, pct));
+                AttemptReplayAvailable = true;
             }
         }
 

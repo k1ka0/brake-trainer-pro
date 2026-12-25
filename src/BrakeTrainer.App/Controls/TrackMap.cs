@@ -6,7 +6,7 @@ using BrakeTrainer.Core.Telemetry;
 namespace BrakeTrainer.App.Controls;
 
 /// <summary>Estado do mapa: traçado da volta, zona de frenagem (metros na volta) e carro (nulo quando parado).</summary>
-public sealed record TrackMapState(TrackReplay Track, double ZoneStartM, double ZoneEndM, ReplaySample? Car, double? CarHeading, IReadOnlyList<ColorSegment>? Segments = null);
+public sealed record TrackMapState(TrackReplay Track, double ZoneStartM, double ZoneEndM, ReplaySample? Car, double? CarHeading, IReadOnlyList<ColorSegment>? Segments = null, ReplaySample? PilotCar = null, double? PilotHeading = null);
 
 /// <summary>
 /// Mapa da pista acima do gráfico: traçado da volta em cinza, zona de frenagem em azul e o carro.
@@ -20,6 +20,7 @@ public sealed class TrackMap : FrameworkElement
     private static readonly Pen TrackPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x4B, 0x55, 0x63))), 2));
     private static readonly Pen ZonePen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6))), 4));
     private static readonly Brush CarBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88)));
+    private static readonly Brush PilotBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6)));
     private static readonly Brush TextBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0xA3)));
     private static readonly Pen GoodTrailPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88))), 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
     private static readonly Pen BadTrailPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A))), 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
@@ -97,6 +98,11 @@ public sealed class TrackMap : FrameworkElement
         if (_state.Car is not null && _state.CarHeading is double heading)
         {
             DrawCar(dc, new Point(w / 2, h / 2), 0); // com o mapa girado, o carro sempre aponta para cima
+            // Piloto de referência (replay da tentativa): a direção é relativa à do seu carro
+            if (_state.PilotCar is not null && _state.PilotHeading is double ph)
+            {
+                DrawCar(dc, ToScreen(_state.PilotCar.X, _state.PilotCar.Y), ph - heading, PilotBrush);
+            }
         }
 
         DrawText(dc, $"Zona de frenagem: {_state.ZoneEndM - _state.ZoneStartM:0} m", new Point(10, 8), w, center: false);
@@ -122,7 +128,7 @@ public sealed class TrackMap : FrameworkElement
     }
 
     /// <summary>Triângulo apontando na direção do movimento (heading: radianos, 0 = norte, sentido horário).</summary>
-    private static void DrawCar(DrawingContext dc, Point c, double heading)
+    private static void DrawCar(DrawingContext dc, Point c, double heading, Brush? brush = null)
     {
         double dx = Math.Sin(heading);
         double dy = -Math.Cos(heading); // a tela cresce para baixo
@@ -139,7 +145,7 @@ public sealed class TrackMap : FrameworkElement
         }
 
         geometry.Freeze();
-        dc.DrawGeometry(CarBrush, null, geometry);
+        dc.DrawGeometry(brush ?? CarBrush, null, geometry);
     }
 
     private void DrawText(DrawingContext dc, string text, Point anchor, double maxWidth, bool center)

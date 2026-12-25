@@ -146,4 +146,25 @@ public class InteractiveBrakeTests
         Assert.Null(car.ReachedEndT);
         Assert.InRange(car.StoppedAtT!.Value, 0.9, 1.1);
     }
+
+    [Fact]
+    public void Quadros_com_pedal_zero_deixam_seu_carro_junto_do_piloto_no_trecho_reto()
+    {
+        var track = Straight();
+        var setup = InteractiveBrake.Build(track, 400, 450)!;
+        var samples = Enumerable.Range(0, 300).Select(i => (i * 0.01, 0.0)).ToList();
+        var frames = InteractiveBrake.Frames(setup, track, samples);
+        Assert.Equal(samples.Count, frames.Count);
+        var f = frames.First(x => x.T >= 1.0);
+        Assert.InRange(Math.Abs(f.UserM - f.PilotM), 0, 2.0);
+        Assert.Equal(0, f.UserPct, 6);
+    }
+
+    [Fact]
+    public void Quadros_sem_amostras_suficientes_ficam_vazios()
+    {
+        var track = Straight();
+        var setup = InteractiveBrake.Build(track, 400, 450)!;
+        Assert.Empty(InteractiveBrake.Frames(setup, track, new List<(double T, double Pct)> { (0, 0) }));
+    }
 }
