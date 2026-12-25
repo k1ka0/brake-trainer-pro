@@ -30,6 +30,7 @@ public sealed class TrackView2D : FrameworkElement
     public const double ViewAheadM = 220;     // até onde a pista é desenhada
     public const double ViewBehindM = 12;     // um pouco atrás do carro, para não aparecer um buraco
     public const double HalfWidthM = 2.25;    // faixa de 4,5 m (2,5 carros)
+    public const double CarWidthM = 1.8;      // largura de um carro (a faixa tem 2,5 carros)
     public const double KerbM = 0.9;          // largura da zebra
     public const double StepM = 2.0;          // espaçamento dos segmentos da pista
     public const double HorizonFrac = 0.40;   // posição do horizonte na altura da vista
@@ -259,11 +260,13 @@ public sealed class TrackView2D : FrameworkElement
         // Sprite do carro visto de trás (renderizado offline do modelo da Kenney, CC0). Sem ele, o desenho abaixo.
         if (CarSprite is not null)
         {
-            // A base do sprite é o contato dos pneus com o chão: a sombra fica centrada nessa linha, sob o carro.
-            double carH = h * 0.42;
-            double carW = carH * CarSprite.PixelWidth / CarSprite.PixelHeight;
+            // Tamanho pela pista na linha onde o carro toca o chão. Pela projeção, a faixa nessa linha tem
+            // 2 × HalfWidthM × (ground − horizonte) / CameraHeightM pixels; o carro (1,8 m) ocupa CarWidthM / (2 × HalfWidthM) disso.
+            double horizon = h * HorizonFrac;
             double ground = h - 2 * sc;
-            dc.DrawEllipse(ShadowBrush, null, new Point(cx, ground), carW * 0.48, 4 * sc);
+            double carW = (ground - horizon) * CarWidthM / CameraHeightM;
+            double carH = carW * CarSprite.PixelHeight / CarSprite.PixelWidth;
+            dc.DrawEllipse(ShadowBrush, null, new Point(cx, ground), carW * 0.46, 4 * sc);
             dc.DrawImage(CarSprite, new Rect(cx - carW / 2, ground - carH, carW, carH));
             return;
         }
