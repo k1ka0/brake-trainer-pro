@@ -76,4 +76,37 @@ public class DiagnosisTests
         var tips = Diagnosis.Analyze(Make(t => t < 2.5 ? 0 : (((int)(t * 5)) % 2 == 0 ? 90 : 20)), Ref, 3);
         Assert.True(tips.Count <= Diagnosis.MaxTips);
     }
+
+    [Fact]
+    public void Frear_antes_da_curva_e_classificado()
+    {
+        // Curva começa em 2,5 s; o usuário aperta já em 0,5 s, 2 s antes.
+        double RefLate(double t) => t < 2.5 ? 0 : t <= 8 ? 60 : Math.Max(0, 60 - (t - 8) * 30);
+        var f = Diagnosis.AnalyzeFindings(Make(t => t < 0.5 ? 0 : t < 2.5 ? 30 : RefLate(t)), RefLate, 3);
+        Assert.Contains(f, x => x.Kind == DiagnosisKind.FrenouCedo);
+    }
+
+    [Fact]
+    public void Pico_acima_da_curva_e_classificado()
+    {
+        var f = Diagnosis.AnalyzeFindings(Make(t => t > 3 && t < 5 ? 85 : Ref(t)), Ref, 3);
+        Assert.Contains(f, x => x.Kind == DiagnosisKind.PicoExagerado);
+    }
+
+    [Fact]
+    public void Pico_fraco_e_classificado()
+    {
+        // Curva com um pico isolado de 90% em 4 s; o usuário fica no platô de 60% e não chega ao pico.
+        double Spiky(double t) => t > 4 && t < 4.5 ? 90 : Ref(t);
+        var f = Diagnosis.AnalyzeFindings(Make(t => Math.Min(Spiky(t), 60)), Spiky, 3);
+        Assert.Contains(f, x => x.Kind == DiagnosisKind.PicoFraco);
+    }
+
+    [Fact]
+    public void Execucao_perfeita_continua_sem_erro_classificado()
+    {
+        var f = Diagnosis.AnalyzeFindings(Make(Ref), Ref, 3);
+        Assert.Single(f);
+        Assert.Equal(DiagnosisKind.Consistente, f[0].Kind);
+    }
 }
