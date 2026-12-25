@@ -73,3 +73,7 @@ Tudo fica em `%LOCALAPPDATA%\BrakeTrainerPro\`:
 - [Pontuação](docs/pontuacao.md) e [carreira](docs/carreira.md)
 - [Exercícios](docs/exercicios.md) e [telemetria para trechos](docs/telemetria.md)
 - [Diferenciais do arquivo 13](docs/arquivo-13-fases.md)
+
+## Créditos e arquivos de terceiros
+- **Carros do mapa:** sprites `raceCarGreen_N.png` e `raceCarWhite_N.png` do pacote *Racing Kit* da Kenney ([kenney.nl](https://kenney.nl)), licença CC0 (domínio público). Arquivos em `src/BrakeTrainer.App/Assets/cars/`, com a licença original em `LICENSE-kenney.txt`.
+- **Telemetria:** os trechos vêm de arquivos `.ibt` gravados pelo próprio usuário no iRacing. Nenhum arquivo de telemetria de terceiros é distribuído com o app.
