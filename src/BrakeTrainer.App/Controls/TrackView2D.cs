@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using BrakeTrainer.Core.Telemetry;
 
 namespace BrakeTrainer.App.Controls;
@@ -255,6 +256,16 @@ public sealed class TrackView2D : FrameworkElement
         double cx = w / 2;
         double bottom = h - 3 * sc;
 
+        // Sprite do carro visto de trás (renderizado offline do modelo da Kenney, CC0). Sem ele, o desenho abaixo.
+        if (CarSprite is not null)
+        {
+            double carH = h * 0.42;
+            double carW = carH * CarSprite.PixelWidth / CarSprite.PixelHeight;
+            dc.DrawEllipse(ShadowBrush, null, new Point(cx, h - 6 * sc), carW * 0.42, 5 * sc);
+            dc.DrawImage(CarSprite, new Rect(cx - carW / 2, h - carH - 4 * sc, carW, carH));
+            return;
+        }
+
         // sombra no chão
         dc.DrawEllipse(ShadowBrush, null, new Point(cx, bottom - 4 * sc), 30 * sc, 5 * sc);
 
@@ -297,6 +308,22 @@ public sealed class TrackView2D : FrameworkElement
     {
         dc.DrawRoundedRectangle(TyreBrush, null, new Rect(x, y, 9 * sc, 22 * sc), 2.5 * sc, 2.5 * sc);
         dc.DrawRectangle(RimBrush, null, new Rect(x + 3 * sc, y + 5 * sc, 3 * sc, 12 * sc));
+    }
+
+    private static readonly BitmapSource? CarSprite = LoadSprite("raceCarGreen_rear.png");
+
+    private static BitmapSource? LoadSprite(string file)
+    {
+        try
+        {
+            var img = new BitmapImage(new Uri($"pack://application:,,,/Assets/cars/{file}"));
+            img.Freeze();
+            return img;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
     }
 
     private (double X, double Y) At(double d)
