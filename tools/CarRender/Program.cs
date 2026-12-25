@@ -58,8 +58,36 @@ internal static class Program
 
         var rtb = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(viewport);
+        // Recorta até o contorno do carro: a base do PNG é exatamente o contato dos pneus com o chão.
+        var pixels = new byte[size * size * 4];
+        rtb.CopyPixels(pixels, size * 4, 0);
+        int minX = size, minY = size, maxX = -1, maxY = -1;
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                if (pixels[(y * size + x) * 4 + 3] > 8)
+                {
+                    if (x < minX) minX = x;
+                    if (x > maxX) maxX = x;
+                    if (y < minY) minY = y;
+                    if (y > maxY) maxY = y;
+                }
+            }
+        }
+
+        BitmapSource output = rtb;
+        if (maxX >= 0)
+        {
+            const int margin = 2;
+            var rect = new Int32Rect(Math.Max(0, minX - margin), Math.Max(0, minY - margin),
+                Math.Min(size, maxX + margin + 1) - Math.Max(0, minX - margin),
+                Math.Min(size, maxY + margin + 1) - Math.Max(0, minY - margin));
+            output = new CroppedBitmap(rtb, rect);
+        }
+
         var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(rtb));
+        encoder.Frames.Add(BitmapFrame.Create(output));
         using (var fs = File.Create(outPng)) encoder.Save(fs);
         Console.WriteLine("ok: " + outPng + " (" + meshes.Count + " materiais)");
         return 0;

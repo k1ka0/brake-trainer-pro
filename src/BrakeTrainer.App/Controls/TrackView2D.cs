@@ -259,10 +259,12 @@ public sealed class TrackView2D : FrameworkElement
         // Sprite do carro visto de trás (renderizado offline do modelo da Kenney, CC0). Sem ele, o desenho abaixo.
         if (CarSprite is not null)
         {
+            // A base do sprite é o contato dos pneus com o chão: a sombra fica centrada nessa linha, sob o carro.
             double carH = h * 0.42;
             double carW = carH * CarSprite.PixelWidth / CarSprite.PixelHeight;
-            dc.DrawEllipse(ShadowBrush, null, new Point(cx, h - 6 * sc), carW * 0.42, 5 * sc);
-            dc.DrawImage(CarSprite, new Rect(cx - carW / 2, h - carH - 4 * sc, carW, carH));
+            double ground = h - 2 * sc;
+            dc.DrawEllipse(ShadowBrush, null, new Point(cx, ground), carW * 0.48, 4 * sc);
+            dc.DrawImage(CarSprite, new Rect(cx - carW / 2, ground - carH, carW, carH));
             return;
         }
 
