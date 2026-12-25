@@ -29,6 +29,9 @@ public sealed record AttemptRecord(
 /// <summary>Pressão de uma tentativa passada, usada como fantasma no gráfico.</summary>
 public sealed record GhostAttempt(double Score, IReadOnlyList<(double T, double Pressure)> Samples);
 
+/// <summary>Tentativa com amostras de pressão e de referência, para recalcular o diagnóstico.</summary>
+public sealed record StoredAttempt(long Id, DateTime When, double? Score, IReadOnlyList<(double T, double Pressure, double Reference)> Samples);
+
 /// <summary>Melhor nota de cada exercício.</summary>
 public sealed record PersonalBest(string ExerciseName, double BestScore, int Attempts);
 
@@ -186,6 +189,58 @@ public sealed class HistoryRepository
         using var sr = sc.ExecuteReader();
         while (sr.Read()) samples.Add((sr.GetDouble(0), sr.GetDouble(1)));
         return new GhostAttempt(score, samples);
+    }
+
+    /// <summary>Notas de um exercício em ordem de tempo (evolução por curva).</summary>
+    public IReadOnlyList<(DateTime When, double Score)> Trend(string exerciseId)
+    {
+        using var cmd = _db.Connection.CreateCommand();
+        cmd.CommandText = @"SELECT t.criado_em, t.nota FROM tentativas t JOIN sessoes s ON s.id = t.sessao_id
+            WHERE s.exercicio_id = $ex AND t.nota IS NOT NULL ORDER BY t.criado_em, t.id;";
+        cmd.Parameters.AddWithValue("$ex", exerciseId);
+        var list = new List<(DateTime, double)>();
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+        {
+            list.Add((DateTime.ParseExact(r.GetString(0), TimeFormat, System.Globalization.CultureInfo.InvariantCulture), r.GetDouble(1)));
+        }
+
+        return list;
+    }
+
+    /// <summary>Últimas tentativas de um exercício (mais antigas primeiro), com as amostras.</summary>
+    public IReadOnlyList<StoredAttempt> RecentAttempts(string exerciseId, int limit)
+    {
+        var heads = new List<(long Id, DateTime When, double? Score)>();
+        using (var cmd = _db.Connection.CreateCommand())
+        {
+            cmd.CommandText = @"SELECT t.id, t.criado_em, t.nota FROM tentativas t JOIN sessoes s ON s.id = t.sessao_id
+                WHERE s.exercicio_id = $ex ORDER BY t.id DESC LIMIT $n;";
+            cmd.Parameters.AddWithValue("$ex", exerciseId);
+            cmd.Parameters.AddWithValue("$n", limit);
+            using var r = cmd.ExecuteReader();
+            while (r.Read())
+            {
+                heads.Add((r.GetInt64(0),
+                    DateTime.ParseExact(r.GetString(1), TimeFormat, System.Globalization.CultureInfo.InvariantCulture),
+                    r.IsDBNull(2) ? null : r.GetDouble(2)));
+            }
+        }
+
+        var result = new List<StoredAttempt>(heads.Count);
+        foreach (var head in heads)
+        {
+            var samples = new List<(double T, double Pressure, double Reference)>();
+            using var sc = _db.Connection.CreateCommand();
+            sc.CommandText = "SELECT tempo_s, pressao, referencia FROM amostras WHERE tentativa_id = $a ORDER BY tempo_s;";
+            sc.Parameters.AddWithValue("$a", head.Id);
+            using var sr = sc.ExecuteReader();
+            while (sr.Read()) samples.Add((sr.GetDouble(0), sr.GetDouble(1), sr.GetDouble(2)));
+            result.Add(new StoredAttempt(head.Id, head.When, head.Score, samples));
+        }
+
+        result.Reverse();
+        return result;
     }
 
     /// <summary>Quantidade de amostras guardadas de uma tentativa.</summary>

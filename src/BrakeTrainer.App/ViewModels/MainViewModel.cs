@@ -237,6 +237,78 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _attemptReplayLabel = "Replay da sua tentativa";
 
+    /// <summary>Exercícios com histórico, para escolher a evolução por curva.</summary>
+    [ObservableProperty] private System.Collections.ObjectModel.ObservableCollection<TrendOption> _trendOptions = new();
+
+    [ObservableProperty] private TrendOption? _selectedTrend;
+
+    [ObservableProperty] private TrendSnapshot? _trendData;
+
+    [ObservableProperty] private string _trendSummaryText = string.Empty;
+
+    partial void OnSelectedTrendChanged(TrendOption? value) => RefreshTrend();
+
+    private void RefreshTrendOptions()
+    {
+        if (_repo is null)
+        {
+            return;
+        }
+
+        try
+        {
+            string? keep = SelectedTrend?.Id;
+            TrendOptions.Clear();
+            foreach ((string id, string name) in _repo.ExerciseOptions())
+            {
+                TrendOptions.Add(new TrendOption(id, name));
+            }
+
+            SelectedTrend = TrendOptions.FirstOrDefault(o => o.Id == keep) ?? TrendOptions.FirstOrDefault();
+            RefreshTrend();
+        }
+        catch (Exception ex)
+        {
+            TrendSummaryText = $"Evolução indisponível: {ex.Message}";
+        }
+    }
+
+    /// <summary>Notas da curva escolhida e o resumo: média das 3 primeiras contra a das 3 últimas.</summary>
+    private void RefreshTrend()
+    {
+        if (_repo is null || SelectedTrend is null)
+        {
+            TrendData = null;
+            TrendSummaryText = "Faça uma tentativa para ver a evolução.";
+            return;
+        }
+
+        var scores = _repo.Trend(SelectedTrend.Id).Select(p => p.Score).ToList();
+        if (scores.Count == 0)
+        {
+            TrendData = new TrendSnapshot(scores, "Sem tentativas.");
+            TrendSummaryText = "Sem tentativas para esta curva ainda.";
+            return;
+        }
+
+        string summary;
+        if (scores.Count < 4)
+        {
+            summary = $"{scores.Count} tentativa(s). Faça mais algumas para ver a tendência.";
+        }
+        else
+        {
+            double first = scores.Take(3).Average();
+            double last = scores.TakeLast(3).Average();
+            double delta = last - first;
+            string trend = delta > 5 ? "subindo" : delta < -5 ? "caindo" : "estável";
+            summary = $"{scores.Count} tentativas · primeiras 3: média {first:0} · últimas 3: média {last:0} · tendência {trend}.";
+        }
+
+        TrendData = new TrendSnapshot(scores, summary);
+        TrendSummaryText = summary;
+    }
+
     [ObservableProperty] private string _replayText = string.Empty;
 
     [ObservableProperty] private string _replayLabel = "Replay da frenagem";
@@ -2240,6 +2312,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        RefreshTrendOptions();
         try
         {
             List<CareerAttempt> attempts = _repo.ListAttempts()
