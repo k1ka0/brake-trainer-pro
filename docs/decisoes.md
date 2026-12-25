@@ -47,6 +47,7 @@
 | D45 | Evolução por curva em Resultados: escolhe o exercício (curva) e mostra a nota de cada tentativa com média móvel das últimas 3 e o resumo primeiras 3 × últimas 3 (tendência ±5 pontos). | Mostra se a curva está melhorando sem precisar abrir o histórico. |
 | D46 | Replay da sua tentativa (modo interativo): seu carro (verde) e o do piloto (azul) no mapa no mesmo instante; a perspectiva mostra o seu carro. O replay fica disponível até a próxima tentativa começar. | Ver os dois carros juntos mostra onde o seu carro ficou atrás ou à frente do piloto. |
 | D47 | Recomendações por curva: um erro só vira recomendação se aparecer em pelo menos metade das últimas 10 tentativas, com no mínimo 3 tentativas e 2 ocorrências. Exercícios de reação ficam de fora. Não muda a dificuldade. | Evita reagir a uma tentativa ruim isolada. As recomendações são sugestões de treino. |
+| D48 | Carros do mapa usam sprites do pacote Racing Kit da Kenney (CC0): verde para o seu carro e branco para o piloto, girados na direção do movimento. A perspectiva continua com o carro desenhado, porque os sprites são vista de cima. | Os triângulos eram funcionais, mas pouco parecidos com carro. Vista de cima combina com o mapa. |
 | D10 | Testes com provedor falso (`FakeProvider`) para o `PedalReader`, e teste de integração com o DirectInput real | Testes de lógica rodam sem hardware. Pedal real continua pendente (ver `pendencias.md`). |
 
 ## Achados da API Vortice.DirectInput 3.9.0 (verificados por compilação)

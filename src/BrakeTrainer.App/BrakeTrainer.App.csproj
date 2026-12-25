@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Resource Include="Assets\cars\*.png" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="Exercises\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

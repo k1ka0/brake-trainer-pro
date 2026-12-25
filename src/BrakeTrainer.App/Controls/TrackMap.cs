@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using BrakeTrainer.Core.Telemetry;
 
 namespace BrakeTrainer.App.Controls;
@@ -24,6 +25,23 @@ public sealed class TrackMap : FrameworkElement
     private static readonly Brush TextBrush = Frozen(new SolidColorBrush(Color.FromRgb(0x8B, 0x94, 0xA3)));
     private static readonly Pen GoodTrailPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0x39, 0xFF, 0x88))), 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
     private static readonly Pen BadTrailPen = Frozen(new Pen(Frozen(new SolidColorBrush(Color.FromRgb(0xFF, 0x5A, 0x5A))), 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
+
+    private static readonly BitmapSource? UserSprite = LoadSprite("raceCarGreen_N.png");
+    private static readonly BitmapSource? PilotSprite = LoadSprite("raceCarWhite_N.png");
+
+    private static BitmapSource? LoadSprite(string file)
+    {
+        try
+        {
+            var img = new BitmapImage(new Uri($"pack://application:,,,/Assets/cars/{file}"));
+            img.Freeze();
+            return img;
+        }
+        catch (Exception)
+        {
+            return null; // sem sprite, o mapa desenha o triângulo
+        }
+    }
 
     private TrackMapState? _state;
 
@@ -97,11 +115,11 @@ public sealed class TrackMap : FrameworkElement
 
         if (_state.Car is not null && _state.CarHeading is double heading)
         {
-            DrawCar(dc, new Point(w / 2, h / 2), 0); // com o mapa girado, o carro sempre aponta para cima
+            DrawMarker(dc, new Point(w / 2, h / 2), 0, UserSprite, CarBrush); // com o mapa girado, o carro sempre aponta para cima
             // Piloto de referência (replay da tentativa): a direção é relativa à do seu carro
             if (_state.PilotCar is not null && _state.PilotHeading is double ph)
             {
-                DrawCar(dc, ToScreen(_state.PilotCar.X, _state.PilotCar.Y), ph - heading, PilotBrush);
+                DrawMarker(dc, ToScreen(_state.PilotCar.X, _state.PilotCar.Y), ph - heading, PilotSprite, PilotBrush);
             }
         }
 
@@ -125,6 +143,23 @@ public sealed class TrackMap : FrameworkElement
 
         geometry.Freeze();
         dc.DrawGeometry(null, pen, geometry);
+    }
+
+    /// <summary>Sprite do carro girado na direção do movimento; sem sprite, o triângulo.</summary>
+    private static void DrawMarker(DrawingContext dc, Point c, double angleRad, BitmapSource? sprite, Brush brush)
+    {
+        if (sprite is null)
+        {
+            DrawCar(dc, c, angleRad, brush);
+            return;
+        }
+
+        const double heightPx = 30;
+        double width = heightPx * sprite.PixelWidth / sprite.PixelHeight;
+        var rect = new Rect(c.X - width / 2, c.Y - heightPx / 2, width, heightPx);
+        dc.PushTransform(new RotateTransform(angleRad * 180.0 / Math.PI, c.X, c.Y));
+        dc.DrawImage(sprite, rect);
+        dc.Pop();
     }
 
     /// <summary>Triângulo apontando na direção do movimento (heading: radianos, 0 = norte, sentido horário).</summary>
