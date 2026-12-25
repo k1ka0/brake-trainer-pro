@@ -257,16 +257,14 @@ public sealed class TrackView2D : FrameworkElement
         double cx = w / 2;
         double bottom = h - 3 * sc;
 
-        // Sprite do carro visto de trás (renderizado offline do modelo da Kenney, CC0). Sem ele, o desenho abaixo.
+        // Sprite do carro visto de trás (modelo Kenney, CC0). Mesma largura do carro desenhado antes (46 × sc),
+        // com a proporção real do sprite. A base do sprite fica no chão, na mesma linha onde o carro antigo ficava.
         if (CarSprite is not null)
         {
-            // Tamanho pela pista na linha onde o carro toca o chão. Pela projeção, a faixa nessa linha tem
-            // 2 × HalfWidthM × (ground − horizonte) / CameraHeightM pixels; o carro (1,8 m) ocupa CarWidthM / (2 × HalfWidthM) disso.
-            double horizon = h * HorizonFrac;
-            double ground = h - 2 * sc;
-            double carW = (ground - horizon) * CarWidthM / CameraHeightM;
+            double carW = 46 * sc;
             double carH = carW * CarSprite.PixelHeight / CarSprite.PixelWidth;
-            dc.DrawEllipse(ShadowBrush, null, new Point(cx, ground), carW * 0.46, 4 * sc);
+            double ground = h - 4 * sc;
+            dc.DrawEllipse(ShadowBrush, null, new Point(cx, ground), carW * 0.5, 3 * sc);
             dc.DrawImage(CarSprite, new Rect(cx - carW / 2, ground - carH, carW, carH));
             return;
         }
