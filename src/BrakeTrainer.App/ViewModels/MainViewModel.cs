@@ -246,6 +246,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _trendSummaryText = string.Empty;
 
+    /// <summary>Recomendações por curva a partir das últimas tentativas. Sugestões, não mudam a dificuldade.</summary>
+    [ObservableProperty] private string _curveAdviceText = "Faça pelo menos 3 tentativas em uma curva para ver recomendações.";
+
     partial void OnSelectedTrendChanged(TrendOption? value) => RefreshTrend();
 
     private void RefreshTrendOptions()
@@ -270,6 +273,39 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex)
         {
             TrendSummaryText = $"Evolução indisponível: {ex.Message}";
+        }
+    }
+
+    /// <summary>Lê as últimas 10 tentativas de cada curva e junta os padrões de erro em recomendações.</summary>
+    private void RefreshCurveAdvice()
+    {
+        if (_repo is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var histories = new List<CurveHistory>();
+            foreach ((string id, string name) in _repo.ExerciseOptions())
+            {
+                ExerciseDefinition? ex = TrainingOptions.FirstOrDefault(o => o.Exercise?.Id == id)?.Exercise;
+                if (ex?.IsReaction == true)
+                {
+                    continue;
+                }
+
+                histories.Add(new CurveHistory(name, ex?.TolerancePp ?? DefaultTolerancePp, false, _repo.RecentAttempts(id, 10)));
+            }
+
+            IReadOnlyList<CurveAdvice> advice = CurveAdviceBuilder.Build(histories);
+            CurveAdviceText = advice.Count == 0
+                ? "Ainda não há um padrão claro. Continue treinando: a recomendação aparece quando um erro se repete."
+                : string.Join(Environment.NewLine, advice.Select(a => a.Text));
+        }
+        catch (Exception ex)
+        {
+            CurveAdviceText = $"Recomendações indisponíveis: {ex.Message}";
         }
     }
 
@@ -2313,6 +2349,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         RefreshTrendOptions();
+        RefreshCurveAdvice();
         try
         {
             List<CareerAttempt> attempts = _repo.ListAttempts()

@@ -27,6 +27,12 @@
                     <TextBlock Text="{Binding TrendSummaryText}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0"/>
                 </StackPanel>
             </Border>
+            <Border Style="{StaticResource Panel}" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="RECOMENDAÇÕES POR CURVA"/>
+                    <TextBlock Text="{Binding CurveAdviceText}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

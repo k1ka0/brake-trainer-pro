@@ -1,3 +1,10 @@
+## Análise do treino (itens 2 a 5)
+- [ ] Limiares do diagnóstico (1 s para frenagem antecipada, 2 × tolerância para pico) são provisórios; calibrar com o pedal real.
+- [ ] Limite de 3 dicas por tentativa pode esconder o diagnóstico de pico quando há outros erros maiores.
+- [ ] As recomendações usam as tentativas gravadas. Os dispositivos `6ceea6a0…` e `b0150660…` (SIMSONN) têm histórico; confirmar se são treinos reais ou de teste. Só as tentativas de demonstração foram apagadas.
+- [ ] O replay da tentativa some quando a próxima tentativa começa; no descanso de 5 s ainda é possível vê-lo.
+- [ ] Evolução por curva e recomendações não foram conferidas com dados de um treino real completo.
+
 ## Sessão e tempo da tentativa (D41)
 - [ ] Com o modo demo o pedal nunca fica solto por 2,5 s; a tentativa encerra 5 s depois que o carro para (D42). Com o SIMSONN, conferir que o fim pelo pedal solto acontece na hora.
 - [ ] Carro parado não anda de novo (o modelo só desacelera). Se o usuário frear forte demais, a tentativa termina parada; decidir se deve haver outro comportamento.
