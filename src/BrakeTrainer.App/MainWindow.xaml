@@ -1,6 +1,6 @@
 <Window x:Class="BrakeTrainer.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="BRAKE TRAINER PRO"
+        Title="BRAKE TRAINER PRO" Icon="pack://application:,,,/Assets/app-256.png"
         Width="1280" Height="880" MinWidth="1000" MinHeight="760"
         Background="{StaticResource BgBrush}"
         Loaded="Window_Loaded" Closed="Window_Closed">

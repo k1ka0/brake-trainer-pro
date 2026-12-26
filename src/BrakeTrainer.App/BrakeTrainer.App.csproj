@@ -19,8 +19,13 @@
     <ProjectReference Include="..\BrakeTrainer.Input.DirectInput\BrakeTrainer.Input.DirectInput.csproj" />
   </ItemGroup>
 
+  <PropertyGroup>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
   <ItemGroup>
     <Resource Include="Assets\cars\*.png" />
+    <Resource Include="Assets\app-256.png" />
   </ItemGroup>
 
   <ItemGroup>
